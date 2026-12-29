@@ -45,7 +45,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.res.stringResource
@@ -250,7 +252,7 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                 shadowElevation = 2.dp,
                 border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
-                Text("${(scale * 100).roundToInt()}%", Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                Text(stringResource(R.string.zoom_percentage, (scale * 100).roundToInt()), Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                     color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp,
                     fontWeight = FontWeight.Medium)
             }
@@ -276,11 +278,11 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                     } else {
                         ToolButton(stringResource(R.string.note), Icons.Default.NoteAdd) {
                             if (editingId != null) commitTextEditing()
-                            addElement(StickyNoteElement("note-${UUID.randomUUID()}", "New idea", 160f, 220f, 0xFFFFE7A3))
+                            addElement(StickyNoteElement("note-${UUID.randomUUID()}", context.getString(R.string.new_idea), 160f, 220f, 0xFFFFE7A3))
                         }
                         ToolButton(stringResource(R.string.text), Icons.Default.TextFields) {
                             if (editingId != null) commitTextEditing()
-                            addElement(TextBlockElement("text-${UUID.randomUUID()}", "Add your text", 240f, 260f))
+                            addElement(TextBlockElement("text-${UUID.randomUUID()}", context.getString(R.string.add_text_placeholder), 240f, 260f))
                         }
                         ToolButton(stringResource(R.string.shape), Icons.Default.CropSquare) {
                             if (editingId != null) commitTextEditing()
@@ -311,9 +313,9 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
 private fun ToolButton(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.width(58.dp).semantics { contentDescription = label }
+        modifier = Modifier.width(58.dp).semantics(mergeDescendants = true) { contentDescription = label }
     ) {
-        FilledTonalIconButton(onClick = onClick, modifier = Modifier.size(44.dp)) {
+        FilledTonalIconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(21.dp))
         }
         Text(label, fontSize = 10.sp, fontWeight = FontWeight.Medium,
@@ -354,6 +356,12 @@ private fun CanvasElementView(
         is RectangleElement -> Color(element.argb)
     }
     val density = LocalDensity.current.density
+    val resizeLabel = stringResource(R.string.resize_rectangle)
+    val increaseSizeLabel = stringResource(R.string.increase_rectangle_size)
+    val decreaseSizeLabel = stringResource(R.string.decrease_rectangle_size)
+    val rotateLabel = stringResource(R.string.rotate_rectangle)
+    val rotateClockwiseLabel = stringResource(R.string.rotate_clockwise)
+    val rotateCounterClockwiseLabel = stringResource(R.string.rotate_counter_clockwise)
     val focusRequester = remember(element.id) { FocusRequester() }
     LaunchedEffect(editing) {
         if (editing) {
@@ -421,7 +429,13 @@ private fun CanvasElementView(
             is RectangleElement -> if (selected) {
                 Box(
                     Modifier.align(Alignment.BottomEnd).offset(x = 10.dp, y = 10.dp)
-                        .size(48.dp).pointerInput(element.id) {
+                        .size(48.dp).semantics {
+                            contentDescription = resizeLabel
+                            customActions = listOf(
+                                CustomAccessibilityAction(increaseSizeLabel) { onDragStart(); onResize(12f, 12f); onDragEnd(); true },
+                                CustomAccessibilityAction(decreaseSizeLabel) { onDragStart(); onResize(-12f, -12f); onDragEnd(); true }
+                            )
+                        }.pointerInput(element.id) {
                             detectDragGestures(
                                 onDragStart = { onDragStart() },
                                 onDragEnd = onDragEnd,
@@ -436,7 +450,13 @@ private fun CanvasElementView(
                         }
                 Box(
                     Modifier.align(Alignment.TopCenter).offset(y = (-30).dp)
-                        .size(48.dp).pointerInput(element.id) {
+                        .size(48.dp).semantics {
+                            contentDescription = rotateLabel
+                            customActions = listOf(
+                                CustomAccessibilityAction(rotateClockwiseLabel) { onDragStart(); onRotate(15f); onDragEnd(); true },
+                                CustomAccessibilityAction(rotateCounterClockwiseLabel) { onDragStart(); onRotate(-15f); onDragEnd(); true }
+                            )
+                        }.pointerInput(element.id) {
                             detectDragGestures(
                                 onDragStart = { onDragStart() },
                                 onDragEnd = onDragEnd,

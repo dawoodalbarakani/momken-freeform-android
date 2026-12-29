@@ -21,4 +21,13 @@
     <string name="board_default">اللوحة 1</string>
     <string name="tap_to_select">المس العناصر لتحديدها</string>
     <string name="canvas_gestures">اسحب للترتيب · قرّب بإصبعين للتكبير</string>
+    <string name="new_idea">فكرة جديدة</string>
+    <string name="add_text_placeholder">أضف نصك</string>
+    <string name="zoom_percentage">%1$d%%</string>
+    <string name="resize_rectangle">تغيير حجم المستطيل</string>
+    <string name="increase_rectangle_size">تكبير المستطيل</string>
+    <string name="decrease_rectangle_size">تصغير المستطيل</string>
+    <string name="rotate_rectangle">تدوير المستطيل</string>
+    <string name="rotate_clockwise">تدوير باتجاه عقارب الساعة</string>
+    <string name="rotate_counter_clockwise">تدوير عكس اتجاه عقارب الساعة</string>
 </resources>

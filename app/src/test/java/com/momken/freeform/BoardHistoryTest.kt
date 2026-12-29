@@ -66,6 +66,21 @@ class BoardHistoryTest {
         assertEquals(null, moved.startAnchor)
     }
 
+    @Test fun removingSelectedElementsKeepsUnselectedElementsAndIsUndoable() {
+        val initial = BoardSnapshot(listOf(
+            StickyNoteElement("keep", "Keep", 0f, 0f, 0xFFFFE7A3),
+            ConnectorElement("remove", InkPoint(0f, 0f), InkPoint(40f, 40f)),
+            RectangleElement("also-remove", 50f, 50f)
+        ))
+        val history = BoardHistory(initial)
+
+        history.perform { it.removeElements(setOf("remove", "also-remove")) }
+
+        assertEquals(listOf("keep"), history.current.elements.map { it.id })
+        assertEquals(initial, history.undo())
+        assertEquals(listOf("keep"), history.redo().elements.map { it.id })
+    }
+
     @Test fun connectorFollowsRectangleResize() {
         val board = BoardSnapshot(listOf(
             RectangleElement("r", 0f, 0f, 100f, 80f),

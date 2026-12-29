@@ -235,6 +235,9 @@ data class BoardSnapshot(val elements: List<CanvasElement>) {
         })
     }
 
+    fun removeElements(ids: Set<String>): BoardSnapshot =
+        if (ids.isEmpty()) this else copy(elements = elements.filterNot { it.id in ids })
+
     fun bringToFront(ids: Set<String>) = copy(
         elements = elements.filter { it.id !in ids } + elements.filter { it.id in ids }
     )

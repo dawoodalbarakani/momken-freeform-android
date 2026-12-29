@@ -529,6 +529,13 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    if (selectionMode && selectedIds.isNotEmpty()) {
+                        ToolButton(stringResource(R.string.delete_selected), Icons.Default.Delete) {
+                            history.perform { it.removeElements(selectedIds) }
+                            selectedIds = emptySet()
+                            refresh()
+                        }
+                    }
                     if (selectionMode && selectedIds.size > 1) {
                         ToolButton(stringResource(R.string.align_left), Icons.Default.AlignHorizontalLeft) { history.perform { it.alignElements(selectedIds, ElementAlignment.LEFT) }; refresh() }
                         ToolButton(stringResource(R.string.center), Icons.Default.AlignHorizontalCenter) { history.perform { it.alignElements(selectedIds, ElementAlignment.CENTER_HORIZONTAL) }; refresh() }

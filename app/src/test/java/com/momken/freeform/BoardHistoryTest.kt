@@ -41,9 +41,9 @@ class BoardHistoryTest {
         val connector = ConnectorElement("c1", InkPoint(294f, 180f), InkPoint(450f, 180f))
         val attached = BoardSnapshot(listOf(note, connector)).attachConnectorToNearbyElements("c1")
         val linked = attached.elements.last() as ConnectorElement
-        assertEquals(ElementAnchor("note", 1f, 0.5f), linked.startAnchor)
+        assertEquals(ElementAnchor("note", 1f, 80f / 164f), linked.startAnchor)
         val moved = attached.moveElement("note", 30f, 20f).elements.last() as ConnectorElement
-        assertEquals(InkPoint(324f, 202f), moved.start)
+        assertEquals(InkPoint(320f, 200f), moved.start)
         assertEquals(linked.end, moved.end)
     }
 

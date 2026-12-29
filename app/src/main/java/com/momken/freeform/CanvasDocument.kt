@@ -114,6 +114,25 @@ data class BoardSnapshot(val elements: List<CanvasElement>) {
             .repositionAnchoredConnectors()
     }
 
+    fun connectorAt(point: InkPoint, tolerance: Float): ConnectorElement? {
+        fun distanceSquaredToSegment(start: InkPoint, end: InkPoint): Float {
+            val dx = end.x - start.x
+            val dy = end.y - start.y
+            val lengthSquared = dx * dx + dy * dy
+            val projection = if (lengthSquared == 0f) 0f else
+                (((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared).coerceIn(0f, 1f)
+            val x = start.x + projection * dx
+            val y = start.y + projection * dy
+            val ox = point.x - x
+            val oy = point.y - y
+            return ox * ox + oy * oy
+        }
+        val limit = tolerance.coerceAtLeast(0f).let { it * it }
+        return elements.filterIsInstance<ConnectorElement>().lastOrNull {
+            distanceSquaredToSegment(it.start, it.end) <= limit
+        }
+    }
+
     fun moveConnectorEndpoint(connectorId: String, start: Boolean, point: InkPoint): BoardSnapshot =
         copy(elements = elements.map { element ->
             if (element is ConnectorElement && element.id == connectorId) {

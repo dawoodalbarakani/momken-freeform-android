@@ -47,6 +47,14 @@ class BoardHistoryTest {
         assertEquals(linked.end, moved.end)
     }
 
+    @Test fun connectorHitTestingUsesDistanceToTheSegment() {
+        val connector = ConnectorElement("c1", InkPoint(10f, 20f), InkPoint(110f, 20f))
+        val board = BoardSnapshot(listOf(connector))
+        assertEquals(connector, board.connectorAt(InkPoint(60f, 24f), 5f))
+        assertEquals(null, board.connectorAt(InkPoint(60f, 30f), 5f))
+        assertEquals(connector, board.connectorAt(InkPoint(10f, 20f), 0f))
+    }
+
     @Test fun connectorEndpointDetachesWhenManuallyMoved() {
         val linked = ConnectorElement(
             "c1", InkPoint(290f, 180f), InkPoint(450f, 180f),

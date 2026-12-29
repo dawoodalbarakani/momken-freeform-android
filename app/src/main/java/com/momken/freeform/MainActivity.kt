@@ -302,7 +302,7 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
 private fun ToolButton(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.width(58.dp).semantics { contentDescription = label }
+        modifier = Modifier.width(58.dp).semantics { contentDescription = listOf(label) }
     ) {
         FilledTonalIconButton(onClick = onClick, modifier = Modifier.size(44.dp)) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(21.dp))

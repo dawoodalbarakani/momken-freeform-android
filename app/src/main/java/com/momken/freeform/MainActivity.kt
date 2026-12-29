@@ -277,9 +277,10 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                     transformOrigin = TransformOrigin(0f, 0f)
                 }
             ) {
+                val gridDotColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.075f)
                 Canvas(Modifier.fillMaxSize()) {
                     val gridStep = 32.dp.toPx()
-                    val dotColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.075f)
+                    val dotColor = gridDotColor
                     var gridY = 0f
                     while (gridY < size.height) {
                         var gridX = 0f

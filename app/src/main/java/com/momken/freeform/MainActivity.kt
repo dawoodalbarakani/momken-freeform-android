@@ -77,13 +77,13 @@ private fun FreeformApp() {
     var dark by remember { mutableStateOf(false) }
     MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
         Surface(Modifier.fillMaxSize()) {
-            BoardScreen(onToggleTheme = { dark = !dark })
+            BoardScreen(dark = dark, onToggleTheme = { dark = !dark })
         }
     }
 }
 
 @Composable
-private fun BoardScreen(onToggleTheme: () -> Unit) {
+private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
     var history by remember { mutableStateOf(BoardHistory(starterBoard())) }
     var board by remember { mutableStateOf(history.current) }
     val context = LocalContext.current
@@ -180,7 +180,7 @@ private fun BoardScreen(onToggleTheme: () -> Unit) {
                         tint = if (history.canRedo) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline)
                 }
                 IconButton(onClick = onToggleTheme, modifier = Modifier.size(48.dp)) {
-                    Icon(if (darkModeState()) Icons.Default.LightMode else Icons.Default.DarkMode,
+                    Icon(if (dark) Icons.Default.LightMode else Icons.Default.DarkMode,
                         contentDescription = "Toggle light and dark theme")
                 }
             }

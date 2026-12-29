@@ -4,6 +4,7 @@ sealed interface CanvasElement {
     val id: String
     val x: Float
     val y: Float
+    fun movedBy(dx: Float, dy: Float): CanvasElement
 }
 
 data class StickyNoteElement(
@@ -12,6 +13,34 @@ data class StickyNoteElement(
     override val x: Float,
     override val y: Float,
     val argb: Long
-) : CanvasElement
+) : CanvasElement {
+    override fun movedBy(dx: Float, dy: Float) = copy(x = x + dx, y = y + dy)
+}
 
-data class BoardSnapshot(val elements: List<CanvasElement>)
+data class TextBlockElement(
+    override val id: String,
+    val text: String,
+    override val x: Float,
+    override val y: Float
+) : CanvasElement {
+    override fun movedBy(dx: Float, dy: Float) = copy(x = x + dx, y = y + dy)
+}
+
+data class RectangleElement(
+    override val id: String,
+    override val x: Float,
+    override val y: Float,
+    val width: Float = 180f,
+    val height: Float = 110f,
+    val argb: Long = 0xFFBFD8FF
+) : CanvasElement {
+    override fun movedBy(dx: Float, dy: Float) = copy(x = x + dx, y = y + dy)
+}
+
+data class BoardSnapshot(val elements: List<CanvasElement>) {
+    fun moveElement(id: String, dx: Float, dy: Float) = copy(
+        elements = elements.map { element ->
+            if (element.id == id) element.movedBy(dx, dy) else element
+        }
+    )
+}

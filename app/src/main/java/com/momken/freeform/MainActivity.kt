@@ -11,10 +11,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CropSquare
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.NoteAdd
 import androidx.compose.material.icons.filled.Redo
+import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Undo
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -66,6 +67,11 @@ private fun BoardScreen(onToggleTheme: () -> Unit) {
     var canvasOffset by remember { mutableStateOf(Offset.Zero) }
 
     fun refresh() { board = history.current }
+    fun addElement(element: CanvasElement) {
+        history.perform { it.copy(elements = it.elements + element) }
+        selectedId = element.id
+        refresh()
+    }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         Row(
@@ -77,16 +83,10 @@ private fun BoardScreen(onToggleTheme: () -> Unit) {
                 Text("Ideas that move", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                 Text("Personal board", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
             }
-            IconButton(onClick = {
-                board = history.undo()
-                selectedId = null
-            }, enabled = history.canUndo) {
+            IconButton(onClick = { board = history.undo(); selectedId = null }, enabled = history.canUndo) {
                 Icon(Icons.Default.Undo, contentDescription = "Undo")
             }
-            IconButton(onClick = {
-                board = history.redo()
-                selectedId = null
-            }, enabled = history.canRedo) {
+            IconButton(onClick = { board = history.redo(); selectedId = null }, enabled = history.canRedo) {
                 Icon(Icons.Default.Redo, contentDescription = "Redo")
             }
             IconButton(onClick = onToggleTheme) {
@@ -109,31 +109,17 @@ private fun BoardScreen(onToggleTheme: () -> Unit) {
                 }
             ) {
                 board.elements.forEach { element ->
-                    if (element is StickyNoteElement) {
-                        StickyNoteCard(
-                            note = element,
-                            selected = selectedId == element.id,
-                            onSelect = { selectedId = element.id },
-                            onDragStart = {
-                                selectedId = element.id
-                                history.beginTransaction()
-                            },
-                            onMove = { delta ->
-                                history.update { snapshot ->
-                                    snapshot.copy(elements = snapshot.elements.map { item ->
-                                        if (item.id == element.id && item is StickyNoteElement) {
-                                            item.copy(x = item.x + delta.x, y = item.y + delta.y)
-                                        } else item
-                                    })
-                                }
-                                refresh()
-                            },
-                            onDragEnd = {
-                                history.commitTransaction()
-                                refresh()
-                            }
-                        )
-                    }
+                    CanvasElementView(
+                        element = element,
+                        selected = selectedId == element.id,
+                        onSelect = { selectedId = element.id },
+                        onDragStart = { selectedId = element.id; history.beginTransaction() },
+                        onMove = { delta ->
+                            history.update { it.moveElement(element.id, delta.x, delta.y) }
+                            refresh()
+                        },
+                        onDragEnd = { history.commitTransaction(); refresh() }
+                    )
                 }
             }
             Surface(
@@ -142,55 +128,28 @@ private fun BoardScreen(onToggleTheme: () -> Unit) {
                 color = Color.White.copy(alpha = 0.94f),
                 shadowElevation = 3.dp
             ) {
-                Text(
-                    "${(scale * 100).roundToInt()}%",
-                    Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                    color = Color(0xFF252A34),
-                    fontSize = 12.sp
-                )
+                Text("${(scale * 100).roundToInt()}%", Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    color = Color(0xFF252A34), fontSize = 12.sp)
             }
             Surface(
                 Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp),
-                shape = RoundedCornerShape(28.dp),
-                color = Color.White,
-                shadowElevation = 8.dp
+                shape = RoundedCornerShape(28.dp), color = Color.White, shadowElevation = 8.dp
             ) {
-                Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.width(56.dp)
-                    ) {
-                        FilledIconButton(
-                            onClick = {
-                                val id = "note-${UUID.randomUUID()}"
-                                history.perform { snapshot ->
-                                    snapshot.copy(elements = snapshot.elements + StickyNoteElement(
-                                        id, "New idea", 160f, 220f, 0xFFFFE7A3
-                                    ))
-                                }
-                                selectedId = id
-                                refresh()
-                            },
-                            modifier = Modifier.size(42.dp)
-                        ) {
-                            Icon(Icons.Default.NoteAdd, contentDescription = "Add note")
-                        }
-                        Text("Note", fontSize = 9.sp, color = Color(0xFF50545D))
+                Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ToolButton("Note", Icons.Default.NoteAdd) {
+                        addElement(StickyNoteElement("note-${UUID.randomUUID()}", "New idea", 160f, 220f, 0xFFFFE7A3))
                     }
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.width(56.dp).padding(top = 8.dp)
-                    ) {
-                        Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = Color(0xFF777B84))
-                        Text("More soon", fontSize = 9.sp, color = Color(0xFF777B84))
+                    ToolButton("Text", Icons.Default.TextFields) {
+                        addElement(TextBlockElement("text-${UUID.randomUUID()}", "Add your text", 240f, 260f))
+                    }
+                    ToolButton("Shape", Icons.Default.CropSquare) {
+                        addElement(RectangleElement("shape-${UUID.randomUUID()}", 320f, 360f))
                     }
                 }
             }
         }
-        Row(
-            Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically) {
             Text("Board 1", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             Spacer(Modifier.weight(1f))
             Text("Drag to arrange · Pinch to zoom", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
@@ -199,24 +158,46 @@ private fun BoardScreen(onToggleTheme: () -> Unit) {
 }
 
 @Composable
-private fun StickyNoteCard(
-    note: StickyNoteElement,
+private fun ToolButton(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(64.dp)) {
+        FilledIconButton(onClick = onClick, modifier = Modifier.size(42.dp)) {
+            Icon(icon, contentDescription = label)
+        }
+        Text(label, fontSize = 9.sp, color = Color(0xFF50545D))
+    }
+}
+
+@Composable
+private fun CanvasElementView(
+    element: CanvasElement,
     selected: Boolean,
     onSelect: () -> Unit,
     onDragStart: () -> Unit,
     onMove: (Offset) -> Unit,
     onDragEnd: () -> Unit
 ) {
+    val width = when (element) {
+        is StickyNoteElement -> 190.dp
+        is TextBlockElement -> 230.dp
+        is RectangleElement -> element.width.dp
+    }
+    val height = when (element) {
+        is StickyNoteElement -> 164.dp
+        is TextBlockElement -> 76.dp
+        is RectangleElement -> element.height.dp
+    }
+    val fill = when (element) {
+        is StickyNoteElement -> Color(element.argb)
+        is TextBlockElement -> Color.White
+        is RectangleElement -> Color(element.argb)
+    }
     Box(
-        Modifier.offset { IntOffset(note.x.roundToInt(), note.y.roundToInt()) }
-            .size(width = 190.dp, height = 164.dp)
-            .background(Color(note.argb), RoundedCornerShape(8.dp))
-            .border(
-                width = if (selected) 2.dp else 1.dp,
-                color = if (selected) Color(0xFF3478F6) else Color(0x18000000),
-                shape = RoundedCornerShape(8.dp)
-            )
-            .pointerInput(note.id) {
+        Modifier.offset { IntOffset(element.x.roundToInt(), element.y.roundToInt()) }
+            .size(width, height)
+            .background(fill, RoundedCornerShape(8.dp))
+            .border(if (selected) 2.dp else 1.dp,
+                if (selected) Color(0xFF3478F6) else Color(0x18000000), RoundedCornerShape(8.dp))
+            .pointerInput(element.id) {
                 detectDragGestures(
                     onDragStart = { onSelect(); onDragStart() },
                     onDragEnd = onDragEnd,
@@ -226,12 +207,12 @@ private fun StickyNoteCard(
                     onMove(dragAmount)
                 }
             }
-            .padding(16.dp)
+            .padding(if (element is RectangleElement) 0.dp else 16.dp)
     ) {
-        Text(note.text, color = Color(0xFF24262B), fontSize = 17.sp, fontWeight = FontWeight.Medium)
-        Box(
-            Modifier.align(Alignment.BottomEnd).size(7.dp)
-                .background(Color(0x55333333), RoundedCornerShape(50))
-        )
+        when (element) {
+            is StickyNoteElement -> Text(element.text, color = Color(0xFF24262B), fontSize = 17.sp, fontWeight = FontWeight.Medium)
+            is TextBlockElement -> Text(element.text, color = Color(0xFF24262B), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            is RectangleElement -> Unit
+        }
     }
 }

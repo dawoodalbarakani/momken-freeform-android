@@ -11,7 +11,9 @@
 - [ ] Confirm first green CI build
 
 ## Core canvas
-- [ ] Text blocks and rich text editing
+- [x] Basic text blocks on the canvas
+- [x] Rectangle shape elements
+- [ ] Rich text editing
 - [ ] Shapes, connectors, and z-order controls
 - [ ] Ink drawing and eraser
 - [ ] Resize and rotate handles

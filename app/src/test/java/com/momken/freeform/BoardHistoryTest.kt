@@ -36,4 +36,33 @@ class BoardHistoryTest {
         history.perform { board(30f) }
         assertFalse(history.canRedo)
     }
+
+    @Test fun movingTextBlockPreservesItsContent() {
+        val text = TextBlockElement("t1", "Planning", 10f, 20f)
+        val moved = text.movedBy(5f, -2f) as TextBlockElement
+        assertEquals("Planning", moved.text)
+        assertEquals(15f, moved.x, 0f)
+        assertEquals(18f, moved.y, 0f)
+    }
+
+    @Test fun movingRectanglePreservesItsSizeAndColor() {
+        val shape = RectangleElement("s1", 10f, 20f, 200f, 90f, 0xFF00FF00)
+        val moved = shape.movedBy(3f, 4f) as RectangleElement
+        assertEquals(200f, moved.width, 0f)
+        assertEquals(90f, moved.height, 0f)
+        assertEquals(0xFF00FF00, moved.argb)
+        assertEquals(13f, moved.x, 0f)
+        assertEquals(24f, moved.y, 0f)
+    }
+
+    @Test fun movingBoardElementLeavesOtherElementsUnchanged() {
+        val board = BoardSnapshot(listOf(
+            StickyNoteElement("n1", "Keep", 1f, 2f, 0xFFFFE7A3),
+            TextBlockElement("t1", "Move", 3f, 4f)
+        ))
+        val moved = board.moveElement("t1", 10f, 5f)
+        assertEquals(1f, moved.elements[0].x, 0f)
+        assertEquals(13f, moved.elements[1].x, 0f)
+        assertEquals(9f, moved.elements[1].y, 0f)
+    }
 }

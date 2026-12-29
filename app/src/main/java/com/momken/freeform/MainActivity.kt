@@ -277,10 +277,7 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
             }
             if (drawingMode) {
                 Box(Modifier.fillMaxSize().pointerInput(drawingMode, scale, canvasOffset) {
-                    fun boardPoint(position: androidx.compose.ui.geometry.Offset) = InkPoint(
-                        (position.x - canvasOffset.x) / scale,
-                        (position.y - canvasOffset.y) / scale
-                    )
+                    fun boardPoint(position: androidx.compose.ui.geometry.Offset) = InkPoint(position.x, position.y)
                     detectDragGestures(
                         onDragStart = { position -> activeStroke = listOf(boardPoint(position)) },
                         onDragEnd = {
@@ -406,16 +403,19 @@ private fun CanvasElementView(
         is StickyNoteElement -> 190.dp
         is TextBlockElement -> 230.dp
         is RectangleElement -> element.width.dp
+        is InkStrokeElement -> 1.dp
     }
     val height = when (element) {
         is StickyNoteElement -> 164.dp
         is TextBlockElement -> 76.dp
         is RectangleElement -> element.height.dp
+        is InkStrokeElement -> 1.dp
     }
     val fill = when (element) {
         is StickyNoteElement -> Color(element.argb)
         is TextBlockElement -> Color.White
         is RectangleElement -> Color(element.argb)
+        is InkStrokeElement -> Color.Transparent
     }
     val density = LocalDensity.current.density
     val resizeLabel = stringResource(R.string.resize_rectangle)
@@ -488,6 +488,7 @@ private fun CanvasElementView(
                 Text(element.text, color = Color(0xFF24262B), fontSize = 20.sp,
                     fontWeight = FontWeight.SemiBold)
             }
+            is InkStrokeElement -> Unit
             is InkStrokeElement -> Unit
             is RectangleElement -> if (selected) {
                 Box(

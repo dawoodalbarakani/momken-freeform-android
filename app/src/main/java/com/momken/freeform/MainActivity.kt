@@ -280,6 +280,7 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                 }
             ) {
                 val gridDotColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.075f)
+                val marqueeColor = MaterialTheme.colorScheme.primary
                 Canvas(
                     Modifier.fillMaxSize()
                         .pointerInput(selectionMode, scale, board) {
@@ -370,12 +371,12 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                             rect.right - rect.left, rect.bottom - rect.top
                         )
                         drawRect(
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                            color = marqueeColor.copy(alpha = 0.12f),
                             topLeft = topLeft,
                             size = rectSize
                         )
                         drawRect(
-                            color = MaterialTheme.colorScheme.primary,
+                            color = marqueeColor,
                             topLeft = topLeft,
                             size = rectSize,
                             style = Stroke(width = 1.5.dp.toPx())

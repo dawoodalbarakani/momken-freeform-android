@@ -292,6 +292,15 @@ data class BoardSnapshot(val elements: List<CanvasElement>) {
         return copy(elements = elements + duplicates).repositionAnchoredConnectors()
     }
 
+    fun pasteElements(copiedElements: List<CanvasElement>, newIdFor: (String) -> String, offset: Float = 24f): BoardSnapshot {
+        if (copiedElements.isEmpty()) return this
+        val copiedIds = copiedElements.map { it.id }.toSet()
+        val copies = BoardSnapshot(copiedElements)
+            .duplicateElements(copiedIds, newIdFor, offset)
+            .elements
+        return copy(elements = elements + copies).repositionAnchoredConnectors()
+    }
+
     fun removeElements(ids: Set<String>): BoardSnapshot =
         if (ids.isEmpty()) this else copy(elements = elements.filterNot { it.id in ids })
 

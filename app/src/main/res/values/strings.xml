@@ -44,6 +44,8 @@
     <string name="rotate_counter_clockwise">Rotate counterclockwise</string>
     <string name="connector_start_handle">Connector start point</string>
     <string name="connector_end_handle">Connector end point</string>
+    <string name="copy_selected">Copy selected</string>
+    <string name="paste">Paste</string>
     <string name="duplicate_selected">Duplicate selected</string>
     <string name="delete_selected">Delete selected</string>
 </resources>

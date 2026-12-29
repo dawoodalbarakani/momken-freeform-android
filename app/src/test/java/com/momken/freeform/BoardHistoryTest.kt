@@ -350,4 +350,27 @@ class BoardHistoryTest {
         assertFalse(history.canUndo)
         assertEquals("A finished thought", (history.redo().elements.single() as TextBlockElement).text)
     }
+    @Test fun pastingCopiedElementsCreatesNewIdsAndPreservesExternalAnchors() {
+        val external = StickyNoteElement("outside", "Outside", 20f, 20f, 0xFFFFE7A3)
+        val copiedNote = StickyNoteElement("inside", "Copied", 200f, 200f, 0xFFD9E9FF)
+        val copiedConnector = ConnectorElement(
+            "link", InkPoint(20f, 20f), InkPoint(200f, 200f),
+            startAnchor = ElementAnchor("outside", 0.5f, 0.5f),
+            endAnchor = ElementAnchor("inside", 0.5f, 0.5f)
+        )
+        val initial = BoardSnapshot(listOf(external))
+        val pasted = initial.pasteElements(listOf(copiedNote, copiedConnector), { "copy-$it" })
+
+        assertEquals(listOf("outside", "copy-inside", "copy-link"), pasted.elements.map { it.id })
+        val connector = pasted.elements.last() as ConnectorElement
+        assertEquals(ElementAnchor("outside", 0.5f, 0.5f), connector.startAnchor)
+        assertEquals(ElementAnchor("copy-inside", 0.5f, 0.5f), connector.endAnchor)
+        assertEquals(InkPoint(115f, 115f), connector.end)
+    }
+
+    @Test fun pastingAnEmptyClipboardIsANoOp() {
+        val initial = board()
+        assertEquals(initial, initial.pasteElements(emptyList(), { "copy-$it" }))
+    }
+
 }

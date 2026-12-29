@@ -47,6 +47,7 @@ import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.CallMade
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.NoteAdd
 import androidx.compose.material.icons.filled.Redo
@@ -179,6 +180,7 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
         }
     }
     var selectedIds by remember { mutableStateOf(setOf<String>()) }
+    var clipboardElements by remember { mutableStateOf<List<CanvasElement>>(emptyList()) }
     var marqueeSelection by remember { mutableStateOf<Pair<InkPoint, InkPoint>?>(null) }
     var selectionMode by remember { mutableStateOf(false) }
     var drawingMode by remember { mutableStateOf(false) }
@@ -575,6 +577,18 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     if (selectionMode && selectedIds.isNotEmpty()) {
+                        ToolButton(stringResource(R.string.copy_selected), Icons.Default.ContentCopy) {
+                            clipboardElements = board.elements.filter { it.id in selectedIds }
+                        }
+                        if (clipboardElements.isNotEmpty()) {
+                            ToolButton(stringResource(R.string.paste), Icons.Default.ContentPaste) {
+                                val pastedIds = clipboardElements.associate { it.id to "element-${UUID.randomUUID()}" }
+                                val newIds = pastedIds.values.toSet()
+                                history.perform { it.pasteElements(clipboardElements, pastedIds::getValue) }
+                                selectedIds = newIds
+                                refresh()
+                            }
+                        }
                         ToolButton(stringResource(R.string.duplicate_selected), Icons.Default.ContentCopy) {
                             val duplicatedIds = selectedIds.associateWith { "element-${UUID.randomUUID()}" }
                             history.perform { it.duplicateElements(selectedIds, duplicatedIds::getValue) }

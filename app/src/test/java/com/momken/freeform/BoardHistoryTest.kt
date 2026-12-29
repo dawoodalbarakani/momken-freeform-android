@@ -24,6 +24,26 @@ class BoardHistoryTest {
         assertEquals(2, history.redo().elements.size)
     }
 
+    @Test fun eraserRemovesOnlyInkWithinRadiusAndKeepsOtherElements() {
+        val nearby = InkStrokeElement("near", listOf(InkPoint(0f, 0f), InkPoint(20f, 0f)), strokeWidth = 4f)
+        val distant = InkStrokeElement("far", listOf(InkPoint(100f, 100f), InkPoint(120f, 100f)))
+        val note = StickyNoteElement("note", "Keep me", 0f, 0f, 0xFFFFE7A3)
+        val board = BoardSnapshot(listOf(nearby, distant, note))
+        val erased = board.eraseInkAt(InkPoint(10f, 3f), radius = 2f)
+        assertEquals(listOf("far", "note"), erased.elements.map { it.id })
+    }
+
+    @Test fun eraserGestureIsOneUndoableTransaction() {
+        val initial = BoardSnapshot(listOf(InkStrokeElement("ink", listOf(InkPoint(0f, 0f), InkPoint(20f, 0f)))))
+        val history = BoardHistory(initial)
+        history.beginTransaction()
+        history.update { it.eraseInkAt(InkPoint(10f, 0f), radius = 8f) }
+        history.commitTransaction()
+        assertTrue(history.current.elements.isEmpty())
+        assertEquals(initial, history.undo())
+        assertTrue(history.redo().elements.isEmpty())
+    }
+
     @Test fun performCanBeUndoneAndRedone() {
         val history = BoardHistory(board())
         history.perform { board(20f) }

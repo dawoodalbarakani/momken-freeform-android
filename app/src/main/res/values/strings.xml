@@ -13,6 +13,14 @@
     <string name="bring_front">Front</string>
     <string name="send_back">Back</string>
     <string name="draw">Draw</string>
+    <string name="eraser">Erase</string>
+    <string name="ink_color_black">Black ink</string>
+    <string name="ink_color_blue">Blue ink</string>
+    <string name="ink_color_red">Red ink</string>
+    <string name="ink_color_green">Green ink</string>
+    <string name="ink_width_small">Thin stroke</string>
+    <string name="ink_width_medium">Medium stroke</string>
+    <string name="ink_width_large">Thick stroke</string>
     <string name="note">Note</string>
     <string name="text">Text</string>
     <string name="shape">Shape</string>

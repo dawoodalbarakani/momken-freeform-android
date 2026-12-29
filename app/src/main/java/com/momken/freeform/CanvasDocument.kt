@@ -54,6 +54,42 @@ data class RectangleElement(
 enum class ElementAlignment { LEFT, CENTER_HORIZONTAL, RIGHT, TOP, CENTER_VERTICAL, BOTTOM }
 
 data class BoardSnapshot(val elements: List<CanvasElement>) {
+    fun eraseInkAt(point: InkPoint, radius: Float): BoardSnapshot {
+        fun distanceToSegmentSquared(px: Float, py: Float, start: InkPoint, end: InkPoint): Float {
+            val dx = end.x - start.x
+            val dy = end.y - start.y
+            val lengthSquared = dx * dx + dy * dy
+            if (lengthSquared == 0f) {
+                val ox = px - start.x
+                val oy = py - start.y
+                return ox * ox + oy * oy
+            }
+            val projection = (((px - start.x) * dx + (py - start.y) * dy) / lengthSquared)
+                .coerceIn(0f, 1f)
+            val closestX = start.x + projection * dx
+            val closestY = start.y + projection * dy
+            val ox = px - closestX
+            val oy = py - closestY
+            return ox * ox + oy * oy
+        }
+        val safeRadius = radius.coerceAtLeast(0f)
+        val remaining = elements.filterNot { element ->
+            if (element !is InkStrokeElement || element.points.isEmpty()) return@filterNot false
+            val threshold = safeRadius + element.strokeWidth.coerceAtLeast(0f) / 2f
+            val thresholdSquared = threshold * threshold
+            if (element.points.size == 1) {
+                val dx = point.x - element.points.first().x
+                val dy = point.y - element.points.first().y
+                dx * dx + dy * dy <= thresholdSquared
+            } else {
+                element.points.zipWithNext().any { (start, end) ->
+                    distanceToSegmentSquared(point.x, point.y, start, end) <= thresholdSquared
+                }
+            }
+        }
+        return if (remaining.size == elements.size) this else copy(elements = remaining)
+    }
+
     fun alignElements(ids: Set<String>, alignment: ElementAlignment): BoardSnapshot {
         val selected = elements.filter { it.id in ids }
         if (selected.size < 2) return this

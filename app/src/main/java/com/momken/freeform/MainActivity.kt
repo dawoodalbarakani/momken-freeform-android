@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.CropSquare
 import androidx.compose.material.icons.filled.Brush
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.NoteAdd
 import androidx.compose.material.icons.filled.Redo
@@ -131,6 +132,9 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
     var selectionMode by remember { mutableStateOf(false) }
     var drawingMode by remember { mutableStateOf(false) }
     var activeStroke by remember { mutableStateOf<List<InkPoint>>(emptyList()) }
+    var eraseMode by remember { mutableStateOf(false) }
+    var inkColor by remember { mutableLongStateOf(0xFF202124) }
+    var inkWidth by remember { mutableFloatStateOf(5f) }
     var editingId by remember { mutableStateOf<String?>(null) }
     var draftText by remember { mutableStateOf("") }
     var scale by remember { mutableFloatStateOf(1f) }
@@ -225,7 +229,7 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                 Canvas(Modifier.fillMaxSize()) {
                     val strokes = board.elements.filterIsInstance<InkStrokeElement>() +
                         listOfNotNull(activeStroke.takeIf { drawingMode && it.isNotEmpty() }?.let {
-                            InkStrokeElement("preview", it)
+                            InkStrokeElement("preview", it, inkColor, inkWidth)
                         })
                     strokes.forEach { stroke ->
                         val path = Path().apply {
@@ -276,23 +280,42 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                 }
             }
             if (drawingMode) {
-                Box(Modifier.fillMaxSize().pointerInput(drawingMode, scale, canvasOffset) {
-                    fun boardPoint(position: androidx.compose.ui.geometry.Offset) = InkPoint(position.x, position.y)
+                Box(Modifier.fillMaxSize().pointerInput(drawingMode, eraseMode, scale, canvasOffset, inkColor, inkWidth) {
+                    fun boardPoint(position: androidx.compose.ui.geometry.Offset) = InkPoint(
+                        (position.x - canvasOffset.x) / scale,
+                        (position.y - canvasOffset.y) / scale
+                    )
+                    fun eraseAt(position: androidx.compose.ui.geometry.Offset) {
+                        history.update { it.eraseInkAt(boardPoint(position), 18f / scale) }
+                        refresh()
+                    }
                     detectDragGestures(
-                        onDragStart = { position -> activeStroke = listOf(boardPoint(position)) },
+                        onDragStart = { position ->
+                            if (eraseMode) {
+                                history.beginTransaction()
+                                eraseAt(position)
+                            } else activeStroke = listOf(boardPoint(position))
+                        },
                         onDragEnd = {
-                            if (activeStroke.isNotEmpty()) {
+                            if (eraseMode) {
+                                history.commitTransaction()
+                                refresh()
+                            } else if (activeStroke.isNotEmpty()) {
                                 history.perform { it.copy(elements = it.elements + InkStrokeElement(
-                                    "ink-" + UUID.randomUUID().toString(), activeStroke
+                                    "ink-" + UUID.randomUUID().toString(), activeStroke, inkColor, inkWidth
                                 )) }
                                 refresh()
                             }
                             activeStroke = emptyList()
                         },
-                        onDragCancel = { activeStroke = emptyList() }
+                        onDragCancel = {
+                            if (eraseMode) history.commitTransaction()
+                            activeStroke = emptyList()
+                        }
                     ) { change, _ ->
                         change.consume()
-                        activeStroke = activeStroke + boardPoint(change.position)
+                        if (eraseMode) eraseAt(change.position)
+                        else activeStroke = activeStroke + boardPoint(change.position)
                     }
                 })
             }
@@ -333,6 +356,17 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                             selectionMode = false
                             selectedIds = emptySet()
                             activeStroke = emptyList()
+                            eraseMode = false
+                        }
+                        if (drawingMode) {
+                            InkColorOption(0xFF202124, inkColor == 0xFF202124, stringResource(R.string.ink_color_black)) { inkColor = 0xFF202124 }
+                            InkColorOption(0xFF3478F6, inkColor == 0xFF3478F6, stringResource(R.string.ink_color_blue)) { inkColor = 0xFF3478F6 }
+                            InkColorOption(0xFFE5484D, inkColor == 0xFFE5484D, stringResource(R.string.ink_color_red)) { inkColor = 0xFFE5484D }
+                            InkColorOption(0xFF2E9D62, inkColor == 0xFF2E9D62, stringResource(R.string.ink_color_green)) { inkColor = 0xFF2E9D62 }
+                            InkWidthOption(3f, inkWidth == 3f, stringResource(R.string.ink_width_small)) { inkWidth = 3f }
+                            InkWidthOption(5f, inkWidth == 5f, stringResource(R.string.ink_width_medium)) { inkWidth = 5f }
+                            InkWidthOption(9f, inkWidth == 9f, stringResource(R.string.ink_width_large)) { inkWidth = 9f }
+                            ToolButton(stringResource(R.string.eraser), Icons.Default.Delete) { eraseMode = !eraseMode }
                         }
                         ToolButton(stringResource(R.string.note), Icons.Default.NoteAdd) {
                             if (editingId != null) commitTextEditing()
@@ -379,6 +413,41 @@ private fun ToolButton(label: String, icon: androidx.compose.ui.graphics.vector.
         }
         Text(label, fontSize = 10.sp, fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    }
+}
+
+@Composable
+private fun InkColorOption(argb: Long, selected: Boolean, label: String, onClick: () -> Unit) {
+    Box(
+        Modifier.size(48.dp).semantics(mergeDescendants = true) { contentDescription = label }
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            Modifier.size(25.dp).background(Color(argb), CircleShape)
+                .border(if (selected) 3.dp else 1.dp,
+                    if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                    CircleShape)
+        )
+    }
+}
+
+@Composable
+private fun InkWidthOption(width: Float, selected: Boolean, label: String, onClick: () -> Unit) {
+    Box(
+        Modifier.size(48.dp).semantics(mergeDescendants = true) { contentDescription = label }
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            Modifier.size(30.dp).background(
+                if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                CircleShape
+            ),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(Modifier.size((width + 3f).dp).background(MaterialTheme.colorScheme.onSurface, CircleShape))
+        }
     }
 }
 
@@ -488,7 +557,6 @@ private fun CanvasElementView(
                 Text(element.text, color = Color(0xFF24262B), fontSize = 20.sp,
                     fontWeight = FontWeight.SemiBold)
             }
-            is InkStrokeElement -> Unit
             is InkStrokeElement -> Unit
             is RectangleElement -> if (selected) {
                 Box(

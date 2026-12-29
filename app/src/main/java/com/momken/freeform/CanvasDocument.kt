@@ -297,7 +297,7 @@ data class BoardSnapshot(val elements: List<CanvasElement>) {
         val copiedIds = copiedElements.map { it.id }.toSet()
         val copies = BoardSnapshot(copiedElements)
             .duplicateElements(copiedIds, newIdFor, offset)
-            .elements
+            .elements.drop(copiedElements.size)
         return copy(elements = elements + copies).repositionAnchoredConnectors()
     }
 

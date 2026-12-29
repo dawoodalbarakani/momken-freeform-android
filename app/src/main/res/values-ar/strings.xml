@@ -42,4 +42,6 @@
     <string name="rotate_rectangle">تدوير المستطيل</string>
     <string name="rotate_clockwise">تدوير باتجاه عقارب الساعة</string>
     <string name="rotate_counter_clockwise">تدوير عكس اتجاه عقارب الساعة</string>
+    <string name="connector_start_handle">نقطة بداية الموصل</string>
+    <string name="connector_end_handle">نقطة نهاية الموصل</string>
 </resources>

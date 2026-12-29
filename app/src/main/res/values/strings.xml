@@ -42,4 +42,6 @@
     <string name="rotate_rectangle">Rotate rectangle</string>
     <string name="rotate_clockwise">Rotate clockwise</string>
     <string name="rotate_counter_clockwise">Rotate counterclockwise</string>
+    <string name="connector_start_handle">Connector start point</string>
+    <string name="connector_end_handle">Connector end point</string>
 </resources>

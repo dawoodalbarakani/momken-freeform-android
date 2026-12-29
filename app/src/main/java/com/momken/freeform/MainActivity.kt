@@ -378,9 +378,18 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                         .forEach { connector ->
                             listOf(true, false).forEach { isStart ->
                                 val endpoint = if (isStart) connector.start else connector.end
+                                val handleDescription = stringResource(
+                                    if (isStart) R.string.connector_start_handle else R.string.connector_end_handle
+                                )
                                 Box(
-                                    Modifier.offset(x = (endpoint.x - 20f).dp, y = (endpoint.y - 20f).dp)
-                                        .size(40.dp)
+                                    Modifier.offset {
+                                        IntOffset(
+                                            (endpoint.x - 24.dp.toPx()).roundToInt(),
+                                            (endpoint.y - 24.dp.toPx()).roundToInt()
+                                        )
+                                    }
+                                        .size(48.dp)
+                                        .semantics { contentDescription = handleDescription }
                                         .background(MaterialTheme.colorScheme.surface, CircleShape)
                                         .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
                                         .pointerInput(connector.id, isStart) {

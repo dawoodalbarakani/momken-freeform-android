@@ -202,11 +202,16 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
         selectedIds = setOf(element.id)
         refresh()
     }
-    fun startTextEditing(element: TextBlockElement) {
+    fun startTextEditing(element: CanvasElement) {
+        val text = when (element) {
+            is StickyNoteElement -> element.text
+            is TextBlockElement -> element.text
+            else -> return
+        }
         if (editingId == element.id) return
         editingId = element.id
         selectedIds = setOf(element.id)
-        draftText = element.text
+        draftText = text
         history.beginTransaction()
     }
     fun commitTextEditing() {
@@ -396,6 +401,7 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                         onDraftTextChange = { draftText = it },
                         onEditStart = { text -> startTextEditing(text) },
                         onEditCommit = { commitTextEditing() },
+                        onSelect = { selectedIds = setOf(element.id) },
                         onToggleSelect = {
                             selectedIds = if (element.id in selectedIds) selectedIds - element.id
                             else selectedIds + element.id
@@ -410,7 +416,7 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                         },
                         onDragEnd = { history.commitTransaction(); refresh() },
                         onResize = { deltaWidth, deltaHeight ->
-                            history.update { it.resizeRectangle(element.id, deltaWidth, deltaHeight) }
+                            history.update { it.resizeElement(element.id, deltaWidth, deltaHeight) }
                             refresh()
                         },
                         onRotate = { deltaDegrees ->
@@ -743,8 +749,9 @@ private fun CanvasElementView(
     editing: Boolean,
     draftText: String,
     onDraftTextChange: (String) -> Unit,
-    onEditStart: (TextBlockElement) -> Unit,
+    onEditStart: (CanvasElement) -> Unit,
     onEditCommit: () -> Unit,
+    onSelect: () -> Unit,
     onToggleSelect: () -> Unit,
     onDragStart: () -> Unit,
     onMove: (androidx.compose.ui.geometry.Offset) -> Unit,
@@ -753,14 +760,14 @@ private fun CanvasElementView(
     onRotate: (Float) -> Unit
 ) {
     val width = when (element) {
-        is StickyNoteElement -> 190.dp
+        is StickyNoteElement -> element.width.dp
         is TextBlockElement -> 230.dp
         is RectangleElement -> element.width.dp
         is ConnectorElement -> 1.dp
         is InkStrokeElement -> 1.dp
     }
     val height = when (element) {
-        is StickyNoteElement -> 164.dp
+        is StickyNoteElement -> element.height.dp
         is TextBlockElement -> 76.dp
         is RectangleElement -> element.height.dp
         is ConnectorElement -> 1.dp
@@ -775,6 +782,7 @@ private fun CanvasElementView(
     }
     val density = LocalDensity.current.density
     val resizeLabel = stringResource(R.string.resize_rectangle)
+    val resizeNoteLabel = stringResource(R.string.resize_note)
     val increaseSizeLabel = stringResource(R.string.increase_rectangle_size)
     val decreaseSizeLabel = stringResource(R.string.decrease_rectangle_size)
     val rotateLabel = stringResource(R.string.rotate_rectangle)
@@ -812,10 +820,16 @@ private fun CanvasElementView(
                 if (selected) selectionColor else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
                 RoundedCornerShape(14.dp))
             .graphicsLayer { shadowElevation = cardElevation.toPx(); shape = RoundedCornerShape(14.dp); clip = true }
-            .then(if (selectionMode) Modifier.clickable { onToggleSelect() } else Modifier)
-            .then(if (element is TextBlockElement && !editing && !selectionMode) {
-                Modifier.clickable { onEditStart(element) }
-            } else Modifier)
+            .pointerInput(element.id, editing, selectionMode) {
+                if (!editing) detectTapGestures(
+                    onTap = { if (selectionMode) onToggleSelect() else onSelect() },
+                    onDoubleTap = {
+                        if (!selectionMode && (element is StickyNoteElement || element is TextBlockElement)) {
+                            onEditStart(element)
+                        }
+                    }
+                )
+            }
             .pointerInput(element.id, editing) {
                 if (!editing) {
                     detectDragGestures(
@@ -831,9 +845,20 @@ private fun CanvasElementView(
             .padding(if (element is RectangleElement) 0.dp else 16.dp)
     ) {
         when (element) {
-            is StickyNoteElement -> Text(element.text, color = Color(0xFF292B31),
-                fontSize = 17.sp, fontWeight = FontWeight.Medium,
-                lineHeight = 23.sp)
+            is StickyNoteElement -> if (editing) {
+                BasicTextField(
+                    value = draftText,
+                    onValueChange = onDraftTextChange,
+                    modifier = Modifier.fillMaxSize().focusRequester(focusRequester),
+                    textStyle = TextStyle(color = Color(0xFF292B31), fontSize = 17.sp,
+                        fontWeight = FontWeight.Medium, lineHeight = 23.sp),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { onEditCommit() })
+                )
+            } else {
+                Text(element.text, color = Color(0xFF292B31), fontSize = 17.sp,
+                    fontWeight = FontWeight.Medium, lineHeight = 23.sp)
+            }
             is TextBlockElement -> if (editing) {
                 BasicTextField(
                     value = draftText,
@@ -850,11 +875,11 @@ private fun CanvasElementView(
                     fontWeight = FontWeight.SemiBold)
             }
             is InkStrokeElement, is ConnectorElement -> Unit
-            is RectangleElement -> if (selected) {
+            is RectangleElement, is StickyNoteElement -> if (selected) {
                 Box(
                     Modifier.align(Alignment.BottomEnd).offset(x = 10.dp, y = 10.dp)
                         .size(48.dp).semantics {
-                            contentDescription = resizeLabel
+                            contentDescription = if (element is StickyNoteElement) resizeNoteLabel else resizeLabel
                             customActions = listOf(
                                 CustomAccessibilityAction(increaseSizeLabel) { onDragStart(); onResize(12f, 12f); onDragEnd(); true },
                                 CustomAccessibilityAction(decreaseSizeLabel) { onDragStart(); onResize(-12f, -12f); onDragEnd(); true }

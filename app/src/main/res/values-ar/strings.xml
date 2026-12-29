@@ -37,6 +37,7 @@
     <string name="add_text_placeholder">أضف نصك</string>
     <string name="zoom_percentage">%1$d%%</string>
     <string name="resize_rectangle">تغيير حجم المستطيل</string>
+    <string name="resize_note">تغيير حجم الملاحظة</string>
     <string name="increase_rectangle_size">تكبير المستطيل</string>
     <string name="decrease_rectangle_size">تصغير المستطيل</string>
     <string name="rotate_rectangle">تدوير المستطيل</string>

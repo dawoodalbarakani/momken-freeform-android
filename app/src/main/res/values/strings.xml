@@ -37,6 +37,7 @@
     <string name="add_text_placeholder">Add your text</string>
     <string name="zoom_percentage">%1$d%%</string>
     <string name="resize_rectangle">Resize rectangle</string>
+    <string name="resize_note">Resize note</string>
     <string name="increase_rectangle_size">Increase rectangle size</string>
     <string name="decrease_rectangle_size">Decrease rectangle size</string>
     <string name="rotate_rectangle">Rotate rectangle</string>

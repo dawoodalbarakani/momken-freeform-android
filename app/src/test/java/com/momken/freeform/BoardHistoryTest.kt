@@ -239,6 +239,29 @@ class BoardHistoryTest {
         assertEquals(24f, moved.y, 0f)
     }
 
+    @Test fun stickyNoteTextCanBeUpdatedAndUndone() {
+        val initial = BoardSnapshot(listOf(StickyNoteElement("note", "Draft", 0f, 0f, 0xFFFFE7A3)))
+        val history = BoardHistory(initial)
+        history.beginTransaction()
+        history.update { it.updateText("note", "A finished idea") }
+        history.commitTransaction()
+
+        assertEquals("A finished idea", (history.current.elements.single() as StickyNoteElement).text)
+        assertEquals("Draft", (history.undo().elements.single() as StickyNoteElement).text)
+        assertEquals("A finished idea", (history.redo().elements.single() as StickyNoteElement).text)
+    }
+
+    @Test fun resizingStickyNoteChangesItsBoundsAndKeepsMinimumSize() {
+        val initial = BoardSnapshot(listOf(StickyNoteElement("note", "Idea", 10f, 20f, 0xFFFFE7A3)))
+        val resized = initial.resizeElement("note", 60f, 40f)
+        val note = resized.elements.single() as StickyNoteElement
+        assertEquals(250f, note.width, 0f)
+        assertEquals(204f, note.height, 0f)
+        val minimum = resized.resizeElement("note", -500f, -500f).elements.single() as StickyNoteElement
+        assertEquals(96f, minimum.width, 0f)
+        assertEquals(80f, minimum.height, 0f)
+    }
+
     @Test fun resizingRectangleKeepsMinimumDimensionsAndOtherElements() {
         val board = BoardSnapshot(listOf(
             RectangleElement("shape", 0f, 0f, 100f, 80f),

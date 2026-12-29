@@ -47,7 +47,9 @@ data class StickyNoteElement(
     val text: String,
     override val x: Float,
     override val y: Float,
-    val argb: Long
+    val argb: Long,
+    val width: Float = 190f,
+    val height: Float = 164f
 ) : CanvasElement {
     override fun movedBy(dx: Float, dy: Float) = copy(x = x + dx, y = y + dy)
 }
@@ -94,7 +96,7 @@ data class BoardSnapshot(val elements: List<CanvasElement>) {
     fun attachConnectorToNearbyElements(connectorId: String, snapDistance: Float = 28f): BoardSnapshot {
         val connector = elements.filterIsInstance<ConnectorElement>().firstOrNull { it.id == connectorId } ?: return this
         fun bounds(element: CanvasElement): FloatArray? = when (element) {
-            is StickyNoteElement -> floatArrayOf(element.x, element.y, 190f, 164f)
+            is StickyNoteElement -> floatArrayOf(element.x, element.y, element.width, element.height)
             is TextBlockElement -> floatArrayOf(element.x, element.y, 230f, 76f)
             is RectangleElement -> floatArrayOf(element.x, element.y, element.width, element.height)
             else -> null
@@ -159,7 +161,7 @@ data class BoardSnapshot(val elements: List<CanvasElement>) {
             anchor ?: return null
             val target = elements.firstOrNull { it.id == anchor.targetId } ?: return null
             val (width, height) = when (target) {
-                is StickyNoteElement -> 190f to 164f
+                is StickyNoteElement -> target.width to target.height
                 is TextBlockElement -> 230f to 76f
                 is RectangleElement -> target.width to target.height
                 else -> return null
@@ -215,14 +217,14 @@ data class BoardSnapshot(val elements: List<CanvasElement>) {
         if (selected.size < 2) return this
 
         fun width(element: CanvasElement) = when (element) {
-            is StickyNoteElement -> 190f
+            is StickyNoteElement -> it.width
             is TextBlockElement -> 230f
             is RectangleElement -> element.width
             is ConnectorElement -> kotlin.math.abs(element.end.x - element.start.x)
             is InkStrokeElement -> 0f
         }
         fun height(element: CanvasElement) = when (element) {
-            is StickyNoteElement -> 164f
+            is StickyNoteElement -> it.height
             is TextBlockElement -> 76f
             is RectangleElement -> element.height
             is ConnectorElement -> kotlin.math.abs(element.end.y - element.start.y)
@@ -250,7 +252,7 @@ data class BoardSnapshot(val elements: List<CanvasElement>) {
 
     fun elementsIntersecting(selection: CanvasSelectionRect): List<CanvasElement> {
         fun bounds(element: CanvasElement): CanvasSelectionRect? = when (element) {
-            is StickyNoteElement -> CanvasSelectionRect(element.x, element.y, element.x + 190f, element.y + 164f)
+            is StickyNoteElement -> CanvasSelectionRect(element.x, element.y, element.x + element.width, element.y + element.height)
             is TextBlockElement -> CanvasSelectionRect(element.x, element.y, element.x + 230f, element.y + 76f)
             is RectangleElement -> CanvasSelectionRect(element.x, element.y, element.x + element.width, element.y + element.height)
             is ConnectorElement -> CanvasSelectionRect(
@@ -320,16 +322,24 @@ data class BoardSnapshot(val elements: List<CanvasElement>) {
         }
     ).repositionAnchoredConnectors()
 
-    fun resizeRectangle(id: String, deltaWidth: Float, deltaHeight: Float) = copy(
+    fun resizeElement(id: String, deltaWidth: Float, deltaHeight: Float) = copy(
         elements = elements.map { element ->
-            if (element is RectangleElement && element.id == id) {
-                element.copy(
+            when {
+                element is StickyNoteElement && element.id == id -> element.copy(
+                    width = (element.width + deltaWidth).coerceAtLeast(96f),
+                    height = (element.height + deltaHeight).coerceAtLeast(80f)
+                )
+                element is RectangleElement && element.id == id -> element.copy(
                     width = (element.width + deltaWidth).coerceAtLeast(48f),
                     height = (element.height + deltaHeight).coerceAtLeast(48f)
                 )
-            } else element
+                else -> element
+            }
         }
     ).repositionAnchoredConnectors()
+
+    fun resizeRectangle(id: String, deltaWidth: Float, deltaHeight: Float) =
+        resizeElement(id, deltaWidth, deltaHeight)
 
     fun rotateRectangle(id: String, deltaDegrees: Float) = copy(
         elements = elements.map { element ->
@@ -341,7 +351,11 @@ data class BoardSnapshot(val elements: List<CanvasElement>) {
 
     fun updateText(id: String, text: String) = copy(
         elements = elements.map { element ->
-            if (element is TextBlockElement && element.id == id) element.copy(text = text) else element
+            when {
+                element is TextBlockElement && element.id == id -> element.copy(text = text)
+                element is StickyNoteElement && element.id == id -> element.copy(text = text)
+                else -> element
+            }
         }
     )
 }

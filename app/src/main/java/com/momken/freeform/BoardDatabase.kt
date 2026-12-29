@@ -108,7 +108,7 @@ internal fun CanvasElement.toEntity(boardId: String, position: Int): CanvasEleme
     when (this) {
         is StickyNoteElement -> CanvasElementEntity(
             id = id, boardId = boardId, position = position, type = "sticky",
-            x = x, y = y, text = text, argb = argb
+            x = x, y = y, text = text, argb = argb, width = width, height = height
         )
         is TextBlockElement -> CanvasElementEntity(
             id = id, boardId = boardId, position = position, type = "text",
@@ -136,7 +136,10 @@ internal fun CanvasElement.toEntity(boardId: String, position: Int): CanvasEleme
 
 internal fun CanvasElementEntity.toCanvasElement(): CanvasElement? =
     when (type) {
-        "sticky" -> StickyNoteElement(id, text.orEmpty(), x, y, argb ?: 0xFFFFE7A3)
+        "sticky" -> StickyNoteElement(
+            id, text.orEmpty(), x, y, argb ?: 0xFFFFE7A3,
+            width = width ?: 190f, height = height ?: 164f
+        )
         "text" -> TextBlockElement(id, text.orEmpty(), x, y)
         "ink" -> InkStrokeElement(
             id = id,

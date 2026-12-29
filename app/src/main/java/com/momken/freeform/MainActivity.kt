@@ -277,7 +277,7 @@ private fun CanvasElementView(
             .pointerInput(element.id, editing) {
                 if (!editing) {
                     detectDragGestures(
-                        onDragStart = onDragStart,
+                        onDragStart = { onDragStart() },
                         onDragEnd = onDragEnd,
                         onDragCancel = onDragEnd
                     ) { change, dragAmount ->

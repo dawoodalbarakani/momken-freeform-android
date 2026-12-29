@@ -65,4 +65,18 @@ class BoardHistoryTest {
         assertEquals(13f, moved.elements[1].x, 0f)
         assertEquals(9f, moved.elements[1].y, 0f)
     }
+
+    @Test fun editingTextIsOneUndoableTransaction() {
+        val initial = BoardSnapshot(listOf(TextBlockElement("t1", "Draft", 0f, 0f)))
+        val history = BoardHistory(initial)
+        history.beginTransaction()
+        history.update { it.updateText("t1", "A") }
+        history.update { it.updateText("t1", "A finished thought") }
+        history.commitTransaction()
+
+        assertEquals("A finished thought", (history.current.elements.single() as TextBlockElement).text)
+        assertEquals("Draft", (history.undo().elements.single() as TextBlockElement).text)
+        assertFalse(history.canUndo)
+        assertEquals("A finished thought", (history.redo().elements.single() as TextBlockElement).text)
+    }
 }

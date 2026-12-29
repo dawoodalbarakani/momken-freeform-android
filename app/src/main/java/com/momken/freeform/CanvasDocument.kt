@@ -43,4 +43,10 @@ data class BoardSnapshot(val elements: List<CanvasElement>) {
             if (element.id == id) element.movedBy(dx, dy) else element
         }
     )
+
+    fun updateText(id: String, text: String) = copy(
+        elements = elements.map { element ->
+            if (element is TextBlockElement && element.id == id) element.copy(text = text) else element
+        }
+    )
 }

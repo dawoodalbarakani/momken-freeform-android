@@ -13,6 +13,7 @@
 ## Core canvas
 - [x] Basic text blocks on the canvas
 - [x] Rectangle shape elements
+- [x] Tap-to-edit text blocks with a single undo/redo transaction
 - [ ] Rich text editing
 - [ ] Shapes, connectors, and z-order controls
 - [ ] Ink drawing and eraser

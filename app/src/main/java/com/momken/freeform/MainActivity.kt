@@ -5,10 +5,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CropSquare
@@ -21,15 +25,19 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.yield
 import kotlin.math.roundToInt
 import java.util.UUID
 
@@ -63,13 +71,29 @@ private fun BoardScreen(onToggleTheme: () -> Unit) {
     val history = remember { BoardHistory(starterBoard()) }
     var board by remember { mutableStateOf(history.current) }
     var selectedId by remember { mutableStateOf<String?>(null) }
+    var editingId by remember { mutableStateOf<String?>(null) }
+    var draftText by remember { mutableStateOf("") }
     var scale by remember { mutableFloatStateOf(1f) }
-    var canvasOffset by remember { mutableStateOf(Offset.Zero) }
+    var canvasOffset by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
 
     fun refresh() { board = history.current }
     fun addElement(element: CanvasElement) {
         history.perform { it.copy(elements = it.elements + element) }
         selectedId = element.id
+        refresh()
+    }
+    fun startTextEditing(element: TextBlockElement) {
+        if (editingId == element.id) return
+        editingId = element.id
+        selectedId = element.id
+        draftText = element.text
+        history.beginTransaction()
+    }
+    fun commitTextEditing() {
+        val id = editingId ?: return
+        history.update { it.updateText(id, draftText) }
+        history.commitTransaction()
+        editingId = null
         refresh()
     }
 
@@ -112,6 +136,11 @@ private fun BoardScreen(onToggleTheme: () -> Unit) {
                     CanvasElementView(
                         element = element,
                         selected = selectedId == element.id,
+                        editing = editingId == element.id,
+                        draftText = draftText,
+                        onDraftTextChange = { draftText = it },
+                        onEditStart = { text -> startTextEditing(text) },
+                        onEditCommit = { commitTextEditing() },
                         onSelect = { selectedId = element.id },
                         onDragStart = { selectedId = element.id; history.beginTransaction() },
                         onMove = { delta ->
@@ -137,12 +166,15 @@ private fun BoardScreen(onToggleTheme: () -> Unit) {
             ) {
                 Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     ToolButton("Note", Icons.Default.NoteAdd) {
+                        if (editingId != null) commitTextEditing()
                         addElement(StickyNoteElement("note-${UUID.randomUUID()}", "New idea", 160f, 220f, 0xFFFFE7A3))
                     }
                     ToolButton("Text", Icons.Default.TextFields) {
+                        if (editingId != null) commitTextEditing()
                         addElement(TextBlockElement("text-${UUID.randomUUID()}", "Add your text", 240f, 260f))
                     }
                     ToolButton("Shape", Icons.Default.CropSquare) {
+                        if (editingId != null) commitTextEditing()
                         addElement(RectangleElement("shape-${UUID.randomUUID()}", 320f, 360f))
                     }
                 }
@@ -152,7 +184,8 @@ private fun BoardScreen(onToggleTheme: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically) {
             Text("Board 1", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             Spacer(Modifier.weight(1f))
-            Text("Drag to arrange · Pinch to zoom", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+            Text("Tap text to edit · Drag to arrange · Pinch to zoom",
+                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
         }
     }
 }
@@ -171,9 +204,14 @@ private fun ToolButton(label: String, icon: androidx.compose.ui.graphics.vector.
 private fun CanvasElementView(
     element: CanvasElement,
     selected: Boolean,
+    editing: Boolean,
+    draftText: String,
+    onDraftTextChange: (String) -> Unit,
+    onEditStart: (TextBlockElement) -> Unit,
+    onEditCommit: () -> Unit,
     onSelect: () -> Unit,
     onDragStart: () -> Unit,
-    onMove: (Offset) -> Unit,
+    onMove: (androidx.compose.ui.geometry.Offset) -> Unit,
     onDragEnd: () -> Unit
 ) {
     val width = when (element) {
@@ -191,27 +229,54 @@ private fun CanvasElementView(
         is TextBlockElement -> Color.White
         is RectangleElement -> Color(element.argb)
     }
+    val focusRequester = remember(element.id) { FocusRequester() }
+    LaunchedEffect(editing) {
+        if (editing) {
+            yield()
+            focusRequester.requestFocus()
+        }
+    }
     Box(
         Modifier.offset { IntOffset(element.x.roundToInt(), element.y.roundToInt()) }
             .size(width, height)
             .background(fill, RoundedCornerShape(8.dp))
             .border(if (selected) 2.dp else 1.dp,
                 if (selected) Color(0xFF3478F6) else Color(0x18000000), RoundedCornerShape(8.dp))
-            .pointerInput(element.id) {
-                detectDragGestures(
-                    onDragStart = { onSelect(); onDragStart() },
-                    onDragEnd = onDragEnd,
-                    onDragCancel = onDragEnd
-                ) { change, dragAmount ->
-                    change.consume()
-                    onMove(dragAmount)
+            .then(if (element is TextBlockElement && !editing) {
+                Modifier.clickable { onEditStart(element) }
+            } else Modifier)
+            .pointerInput(element.id, editing) {
+                if (!editing) {
+                    detectDragGestures(
+                        onDragStart = { onSelect(); onDragStart() },
+                        onDragEnd = onDragEnd,
+                        onDragCancel = onDragEnd
+                    ) { change, dragAmount ->
+                        change.consume()
+                        onMove(dragAmount)
+                    }
                 }
             }
             .padding(if (element is RectangleElement) 0.dp else 16.dp)
     ) {
         when (element) {
-            is StickyNoteElement -> Text(element.text, color = Color(0xFF24262B), fontSize = 17.sp, fontWeight = FontWeight.Medium)
-            is TextBlockElement -> Text(element.text, color = Color(0xFF24262B), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            is StickyNoteElement -> Text(element.text, color = Color(0xFF24262B),
+                fontSize = 17.sp, fontWeight = FontWeight.Medium)
+            is TextBlockElement -> if (editing) {
+                BasicTextField(
+                    value = draftText,
+                    onValueChange = onDraftTextChange,
+                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+                    textStyle = TextStyle(color = Color(0xFF24262B), fontSize = 20.sp,
+                        fontWeight = FontWeight.SemiBold),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { onEditCommit() }),
+                    minLines = 2
+                )
+            } else {
+                Text(element.text, color = Color(0xFF24262B), fontSize = 20.sp,
+                    fontWeight = FontWeight.SemiBold)
+            }
             is RectangleElement -> Unit
         }
     }

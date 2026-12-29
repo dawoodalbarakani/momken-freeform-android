@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.CropSquare
 import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.CallMade
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.NoteAdd
 import androidx.compose.material.icons.filled.Redo
@@ -574,6 +575,12 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     if (selectionMode && selectedIds.isNotEmpty()) {
+                        ToolButton(stringResource(R.string.duplicate_selected), Icons.Default.ContentCopy) {
+                            val duplicatedIds = selectedIds.associateWith { "element-${UUID.randomUUID()}" }
+                            history.perform { it.duplicateElements(selectedIds, duplicatedIds::getValue) }
+                            selectedIds = duplicatedIds.values.toSet()
+                            refresh()
+                        }
                         ToolButton(stringResource(R.string.delete_selected), Icons.Default.Delete) {
                             history.perform { it.removeElements(selectedIds) }
                             selectedIds = emptySet()

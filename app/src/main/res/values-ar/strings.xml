@@ -44,5 +44,6 @@
     <string name="rotate_counter_clockwise">تدوير عكس اتجاه عقارب الساعة</string>
     <string name="connector_start_handle">نقطة بداية الموصل</string>
     <string name="connector_end_handle">نقطة نهاية الموصل</string>
+    <string name="duplicate_selected">تكرار العناصر المحددة</string>
     <string name="delete_selected">حذف العناصر المحددة</string>
 </resources>

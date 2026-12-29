@@ -81,6 +81,45 @@ class BoardHistoryTest {
         assertEquals(listOf("keep"), history.redo().elements.map { it.id })
     }
 
+    @Test fun duplicatingSelectedElementsOffsetsCopiesAndRewiresInternalAnchors() {
+        val initial = BoardSnapshot(listOf(
+            StickyNoteElement("note", "Idea", 100f, 100f, 0xFFFFE7A3),
+            ConnectorElement(
+                "connector", InkPoint(290f, 182f), InkPoint(500f, 538f),
+                startAnchor = ElementAnchor("note", 1f, 0.5f),
+                endAnchor = ElementAnchor("external", 0f, 0.5f)
+            ),
+            TextBlockElement("external", "External", 500f, 500f)
+        ))
+
+        val duplicated = initial.duplicateElements(setOf("note", "connector"), { "copy-$it" })
+
+        assertEquals(listOf("note", "connector", "external", "copy-note", "copy-connector"),
+            duplicated.elements.map { it.id })
+        assertEquals(100f, duplicated.elements[0].x, 0f)
+        assertEquals(124f, duplicated.elements[3].x, 0f)
+        val copiedConnector = duplicated.elements[4] as ConnectorElement
+        assertEquals("copy-note", copiedConnector.startAnchor?.targetId)
+        assertEquals("external", copiedConnector.endAnchor?.targetId)
+        assertEquals(InkPoint(314f, 206f), copiedConnector.start)
+        assertEquals(InkPoint(500f, 538f), copiedConnector.end)
+    }
+
+    @Test fun duplicatingNoSelectedElementsIsANoOp() {
+        val initial = board()
+        assertEquals(initial, initial.duplicateElements(emptySet(), { "copy-$it" }))
+    }
+
+    @Test fun duplicatingElementsIsUndoableAsOneBoardEdit() {
+        val initial = board()
+        val history = BoardHistory(initial)
+        history.perform { it.duplicateElements(setOf("n1"), { "copy-$it" }) }
+
+        assertEquals(listOf("n1", "copy-n1"), history.current.elements.map { it.id })
+        assertEquals(initial, history.undo())
+        assertEquals(listOf("n1", "copy-n1"), history.redo().elements.map { it.id })
+    }
+
     @Test fun marqueeSelectionFindsIntersectingElementsAndIgnoresDistantOnes() {
         val board = BoardSnapshot(listOf(
             StickyNoteElement("note", "Idea", 10f, 10f, 0xFFFFE7A3),

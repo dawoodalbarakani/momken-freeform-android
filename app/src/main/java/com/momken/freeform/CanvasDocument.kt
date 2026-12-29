@@ -267,6 +267,31 @@ data class BoardSnapshot(val elements: List<CanvasElement>) {
         return elements.filter { bounds(it)?.intersects(selection) == true }
     }
 
+    fun duplicateElements(ids: Set<String>, newIdFor: (String) -> String, offset: Float = 24f): BoardSnapshot {
+        val selected = elements.filter { it.id in ids }
+        if (selected.isEmpty()) return this
+        val duplicatedIds = selected.associate { it.id to newIdFor(it.id) }
+        val duplicates = selected.map { element ->
+            val moved = element.movedBy(offset, offset)
+            when (moved) {
+                is StickyNoteElement -> moved.copy(id = duplicatedIds.getValue(element.id))
+                is TextBlockElement -> moved.copy(id = duplicatedIds.getValue(element.id))
+                is RectangleElement -> moved.copy(id = duplicatedIds.getValue(element.id))
+                is InkStrokeElement -> moved.copy(id = duplicatedIds.getValue(element.id))
+                is ConnectorElement -> moved.copy(
+                    id = duplicatedIds.getValue(element.id),
+                    startAnchor = moved.startAnchor?.let { anchor ->
+                        anchor.copy(targetId = duplicatedIds[anchor.targetId] ?: anchor.targetId)
+                    },
+                    endAnchor = moved.endAnchor?.let { anchor ->
+                        anchor.copy(targetId = duplicatedIds[anchor.targetId] ?: anchor.targetId)
+                    }
+                )
+            }
+        }
+        return copy(elements = elements + duplicates).repositionAnchoredConnectors()
+    }
+
     fun removeElements(ids: Set<String>): BoardSnapshot =
         if (ids.isEmpty()) this else copy(elements = elements.filterNot { it.id in ids })
 

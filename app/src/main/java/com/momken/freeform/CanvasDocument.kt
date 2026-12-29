@@ -4,13 +4,17 @@ data class InkPoint(val x: Float, val y: Float)
 
 enum class ConnectorStyle { LINE, ARROW }
 
+data class ElementAnchor(val targetId: String, val u: Float, val v: Float)
+
 data class ConnectorElement(
     override val id: String,
     val start: InkPoint,
     val end: InkPoint,
     val style: ConnectorStyle = ConnectorStyle.LINE,
     val argb: Long = 0xFF3478F6,
-    val strokeWidth: Float = 4f
+    val strokeWidth: Float = 4f,
+    val startAnchor: ElementAnchor? = null,
+    val endAnchor: ElementAnchor? = null
 ) : CanvasElement {
     override val x: Float get() = start.x
     override val y: Float get() = start.y
@@ -73,6 +77,70 @@ enum class ElementAlignment { LEFT, CENTER_HORIZONTAL, RIGHT, TOP, CENTER_VERTIC
 
 data class BoardSnapshot(val elements: List<CanvasElement>) {
     fun addConnector(connector: ConnectorElement) = copy(elements = elements + connector)
+
+    fun attachConnectorToNearbyElements(connectorId: String, snapDistance: Float = 28f): BoardSnapshot {
+        val connector = elements.filterIsInstance<ConnectorElement>().firstOrNull { it.id == connectorId } ?: return this
+        fun bounds(element: CanvasElement): FloatArray? = when (element) {
+            is StickyNoteElement -> floatArrayOf(element.x, element.y, 190f, 164f)
+            is TextBlockElement -> floatArrayOf(element.x, element.y, 230f, 76f)
+            is RectangleElement -> floatArrayOf(element.x, element.y, element.width, element.height)
+            else -> null
+        }
+        fun anchor(point: InkPoint): ElementAnchor? {
+            val nearest = elements.asSequence().filter { it.id != connectorId }.mapNotNull { target ->
+                val rect = bounds(target) ?: return@mapNotNull null
+                val left = rect[0]; val top = rect[1]
+                val right = left + rect[2]; val bottom = top + rect[3]
+                val px = point.x.coerceIn(left, right)
+                val py = point.y.coerceIn(top, bottom)
+                val distances = listOf(
+                    kotlin.math.abs(point.y - top) to InkPoint(px, top),
+                    kotlin.math.abs(point.x - right) to InkPoint(right, py),
+                    kotlin.math.abs(point.y - bottom) to InkPoint(px, bottom),
+                    kotlin.math.abs(point.x - left) to InkPoint(left, py)
+                )
+                val (distance, snapped) = distances.minBy { it.first }
+                val u = ((snapped.x - left) / rect[2].coerceAtLeast(1f)).coerceIn(0f, 1f)
+                val v = ((snapped.y - top) / rect[3].coerceAtLeast(1f)).coerceIn(0f, 1f)
+                Triple(distance, ElementAnchor(target.id, u, v), snapped)
+            }.minByOrNull { it.first } ?: return null
+            return nearest.second.takeIf { nearest.first <= snapDistance }
+        }
+        val updated = connector.copy(
+            startAnchor = anchor(connector.start),
+            endAnchor = anchor(connector.end)
+        )
+        return copy(elements = elements.map { if (it.id == connectorId) updated else it })
+            .repositionAnchoredConnectors()
+    }
+
+    fun moveConnectorEndpoint(connectorId: String, start: Boolean, point: InkPoint): BoardSnapshot =
+        copy(elements = elements.map { element ->
+            if (element is ConnectorElement && element.id == connectorId) {
+                if (start) element.copy(start = point, startAnchor = null)
+                else element.copy(end = point, endAnchor = null)
+            } else element
+        })
+
+    private fun repositionAnchoredConnectors(): BoardSnapshot {
+        fun point(anchor: ElementAnchor?): InkPoint? {
+            anchor ?: return null
+            val target = elements.firstOrNull { it.id == anchor.targetId } ?: return null
+            val (width, height) = when (target) {
+                is StickyNoteElement -> 190f to 164f
+                is TextBlockElement -> 230f to 76f
+                is RectangleElement -> target.width to target.height
+                else -> return null
+            }
+            return InkPoint(target.x + width * anchor.u, target.y + height * anchor.v)
+        }
+        return copy(elements = elements.map { element ->
+            if (element !is ConnectorElement) element else element.copy(
+                start = point(element.startAnchor) ?: element.start,
+                end = point(element.endAnchor) ?: element.end
+            )
+        })
+    }
 
     fun eraseInkAt(point: InkPoint, radius: Float): BoardSnapshot {
         fun distanceToSegmentSquared(px: Float, py: Float, start: InkPoint, end: InkPoint): Float {
@@ -162,7 +230,7 @@ data class BoardSnapshot(val elements: List<CanvasElement>) {
         elements = elements.map { element ->
             if (element.id in ids) element.movedBy(dx, dy) else element
         }
-    )
+    ).repositionAnchoredConnectors()
 
     fun resizeRectangle(id: String, deltaWidth: Float, deltaHeight: Float) = copy(
         elements = elements.map { element ->
@@ -173,7 +241,7 @@ data class BoardSnapshot(val elements: List<CanvasElement>) {
                 )
             } else element
         }
-    )
+    ).repositionAnchoredConnectors()
 
     fun rotateRectangle(id: String, deltaDegrees: Float) = copy(
         elements = elements.map { element ->

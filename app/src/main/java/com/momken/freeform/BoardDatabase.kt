@@ -12,6 +12,8 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Entity(
     tableName = "canvas_elements",
@@ -28,7 +30,13 @@ data class CanvasElementEntity(
     val argb: Long? = null,
     val width: Float? = null,
     val height: Float? = null,
-    val rotationDegrees: Float? = null
+    val rotationDegrees: Float? = null,
+    val startTargetId: String? = null,
+    val startAnchorX: Float? = null,
+    val startAnchorY: Float? = null,
+    val endTargetId: String? = null,
+    val endAnchorX: Float? = null,
+    val endAnchorY: Float? = null
 )
 
 @Dao
@@ -49,11 +57,22 @@ abstract class CanvasElementDao {
     }
 }
 
-@Database(entities = [CanvasElementEntity::class], version = 1, exportSchema = false)
+@Database(entities = [CanvasElementEntity::class], version = 2, exportSchema = false)
 abstract class BoardDatabase : RoomDatabase() {
     abstract fun canvasElementDao(): CanvasElementDao
 
     companion object {
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE canvas_elements ADD COLUMN startTargetId TEXT")
+                database.execSQL("ALTER TABLE canvas_elements ADD COLUMN startAnchorX REAL")
+                database.execSQL("ALTER TABLE canvas_elements ADD COLUMN startAnchorY REAL")
+                database.execSQL("ALTER TABLE canvas_elements ADD COLUMN endTargetId TEXT")
+                database.execSQL("ALTER TABLE canvas_elements ADD COLUMN endAnchorX REAL")
+                database.execSQL("ALTER TABLE canvas_elements ADD COLUMN endAnchorY REAL")
+            }
+        }
+
         @Volatile private var instance: BoardDatabase? = null
 
         fun getInstance(context: Context): BoardDatabase =
@@ -62,7 +81,7 @@ abstract class BoardDatabase : RoomDatabase() {
                     context.applicationContext,
                     BoardDatabase::class.java,
                     "momken-freeform.db"
-                ).build().also { instance = it }
+                ).addMigrations(MIGRATION_1_2).build().also { instance = it }
             }
     }
 }
@@ -109,7 +128,9 @@ internal fun CanvasElement.toEntity(boardId: String, position: Int): CanvasEleme
             id = id, boardId = boardId, position = position,
             type = if (style == ConnectorStyle.ARROW) "connector_arrow" else "connector_line",
             x = start.x, y = start.y, argb = argb, width = strokeWidth,
-            text = "${end.x},${end.y}"
+            text = "${end.x},${end.y}",
+            startTargetId = startAnchor?.targetId, startAnchorX = startAnchor?.u, startAnchorY = startAnchor?.v,
+            endTargetId = endAnchor?.targetId, endAnchorX = endAnchor?.u, endAnchorY = endAnchor?.v
         )
     }
 
@@ -140,7 +161,11 @@ internal fun CanvasElementEntity.toCanvasElement(): CanvasElement? =
             if (endX == null || endY == null) null else ConnectorElement(
                 id = id, start = InkPoint(x, y), end = InkPoint(endX, endY),
                 style = if (type == "connector_arrow") ConnectorStyle.ARROW else ConnectorStyle.LINE,
-                argb = argb ?: 0xFF3478F6, strokeWidth = width ?: 4f
+                argb = argb ?: 0xFF3478F6, strokeWidth = width ?: 4f,
+                startAnchor = if (startTargetId != null && startAnchorX != null && startAnchorY != null)
+                    ElementAnchor(startTargetId, startAnchorX, startAnchorY) else null,
+                endAnchor = if (endTargetId != null && endAnchorX != null && endAnchorY != null)
+                    ElementAnchor(endTargetId, endAnchorX, endAnchorY) else null
             )
         }
         else -> null

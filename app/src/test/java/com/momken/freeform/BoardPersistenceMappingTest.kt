@@ -22,6 +22,17 @@ class BoardPersistenceMappingTest {
         assertEquals(original.elements, restored)
     }
 
+    @Test fun smartConnectorPersistsBothAnchors() {
+        val connector = ConnectorElement(
+            "c1", InkPoint(190f, 80f), InkPoint(400f, 80f),
+            startAnchor = ElementAnchor("note", 1f, 0.5f),
+            endAnchor = ElementAnchor("shape", 0f, 0.5f)
+        )
+        val restored = connector.toEntity("board-a", 1).toCanvasElement() as ConnectorElement
+        assertEquals(connector.startAnchor, restored.startAnchor)
+        assertEquals(connector.endAnchor, restored.endAnchor)
+    }
+
     @Test fun entityStoresBoardIdentityAndPosition() {
         val row = StickyNoteElement("n1", "Note", 1f, 2f, 0xFF010203)
             .toEntity("board-b", 4)

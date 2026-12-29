@@ -385,9 +385,12 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                                     (draft.second.y - draft.first.y).toDouble()
                                 ) >= 8.0
                             ) {
-                                history.perform { it.addConnector(ConnectorElement(
-                                    "connector-${UUID.randomUUID()}", draft.first, draft.second, connectorStyle
-                                )) }
+                                val connectorId = "connector-${UUID.randomUUID()}"
+                                history.perform {
+                                    it.addConnector(ConnectorElement(
+                                        connectorId, draft.first, draft.second, connectorStyle
+                                    )).attachConnectorToNearbyElements(connectorId)
+                                }
                                 refresh()
                             }
                             activeConnector = null

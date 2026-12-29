@@ -36,6 +36,38 @@ class BoardHistoryTest {
         assertEquals(connector, history.redo().elements.last())
     }
 
+    @Test fun connectorSnapsToNearestNoteEdgeAndFollowsItsMovement() {
+        val note = StickyNoteElement("note", "Idea", 100f, 100f, 0xFFFFE7A3)
+        val connector = ConnectorElement("c1", InkPoint(294f, 180f), InkPoint(450f, 180f))
+        val attached = BoardSnapshot(listOf(note, connector)).attachConnectorToNearbyElements("c1")
+        val linked = attached.elements.last() as ConnectorElement
+        assertEquals(ElementAnchor("note", 1f, 0.5f), linked.startAnchor)
+        val moved = attached.moveElement("note", 30f, 20f).elements.last() as ConnectorElement
+        assertEquals(InkPoint(324f, 202f), moved.start)
+        assertEquals(linked.end, moved.end)
+    }
+
+    @Test fun connectorEndpointDetachesWhenManuallyMoved() {
+        val linked = ConnectorElement(
+            "c1", InkPoint(290f, 180f), InkPoint(450f, 180f),
+            startAnchor = ElementAnchor("note", 1f, 0.5f)
+        )
+        val moved = BoardSnapshot(listOf(linked)).moveConnectorEndpoint("c1", true, InkPoint(20f, 30f))
+            .elements.single() as ConnectorElement
+        assertEquals(InkPoint(20f, 30f), moved.start)
+        assertEquals(null, moved.startAnchor)
+    }
+
+    @Test fun connectorFollowsRectangleResize() {
+        val board = BoardSnapshot(listOf(
+            RectangleElement("r", 0f, 0f, 100f, 80f),
+            ConnectorElement("c", InkPoint(100f, 40f), InkPoint(180f, 40f),
+                startAnchor = ElementAnchor("r", 1f, 0.5f))
+        ))
+        val resized = board.resizeRectangle("r", 50f, 20f)
+        assertEquals(InkPoint(150f, 50f), (resized.elements[1] as ConnectorElement).start)
+    }
+
     @Test fun inkStrokePreservesOrderedPointsAndMovesAsOneElement() {
         val stroke = InkStrokeElement("ink-1", listOf(InkPoint(1f, 2f), InkPoint(5f, 8f)))
         val moved = stroke.movedBy(10f, -3f) as InkStrokeElement

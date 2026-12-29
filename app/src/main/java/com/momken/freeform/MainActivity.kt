@@ -149,10 +149,16 @@ private fun BoardScreen(onToggleTheme: () -> Unit) {
                         onDraftTextChange = { draftText = it },
                         onEditStart = { text -> startTextEditing(text) },
                         onEditCommit = { commitTextEditing() },
-                        onSelect = { selectedIds = setOf(element.id) },
-                        onDragStart = { selectedIds = setOf(element.id); history.beginTransaction() },
+                        onToggleSelect = {
+                            selectedIds = if (element.id in selectedIds) selectedIds - element.id
+                            else selectedIds + element.id
+                        },
+                        onDragStart = {
+                            if (element.id !in selectedIds) selectedIds = setOf(element.id)
+                            history.beginTransaction()
+                        },
                         onMove = { delta ->
-                            history.update { it.moveElement(element.id, delta.x, delta.y) }
+                            history.update { it.moveElements(selectedIds, delta.x, delta.y) }
                             refresh()
                         },
                         onDragEnd = { history.commitTransaction(); refresh() },

@@ -1,0 +1,114 @@
+package com.momken.freeform
+
+import android.content.Context
+import androidx.room.Dao
+import androidx.room.Database
+import androidx.room.Entity
+import androidx.room.Insert
+import androidx.room.Index
+import androidx.room.OnConflictStrategy
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.room.Transaction
+
+@Entity(
+    tableName = "canvas_elements",
+    indices = [Index(value = ["boardId", "position"], unique = true)]
+)
+data class CanvasElementEntity(
+    @PrimaryKey val id: String,
+    val boardId: String,
+    val position: Int,
+    val type: String,
+    val x: Float,
+    val y: Float,
+    val text: String? = null,
+    val argb: Long? = null,
+    val width: Float? = null,
+    val height: Float? = null,
+    val rotationDegrees: Float? = null
+)
+
+@Dao
+abstract class CanvasElementDao {
+    @Query("SELECT * FROM canvas_elements WHERE boardId = :boardId ORDER BY position ASC")
+    abstract suspend fun getElements(boardId: String): List<CanvasElementEntity>
+
+    @Query("DELETE FROM canvas_elements WHERE boardId = :boardId")
+    abstract suspend fun deleteBoard(boardId: String)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun insertElements(elements: List<CanvasElementEntity>)
+
+    @Transaction
+    open suspend fun replaceBoard(boardId: String, elements: List<CanvasElementEntity>) {
+        deleteBoard(boardId)
+        if (elements.isNotEmpty()) insertElements(elements)
+    }
+}
+
+@Database(entities = [CanvasElementEntity::class], version = 1, exportSchema = false)
+abstract class BoardDatabase : RoomDatabase() {
+    abstract fun canvasElementDao(): CanvasElementDao
+
+    companion object {
+        @Volatile private var instance: BoardDatabase? = null
+
+        fun getInstance(context: Context): BoardDatabase =
+            instance ?: synchronized(this) {
+                instance ?: Room.databaseBuilder(
+                    context.applicationContext,
+                    BoardDatabase::class.java,
+                    "momken-freeform.db"
+                ).build().also { instance = it }
+            }
+    }
+}
+
+class BoardRepository(private val dao: CanvasElementDao) {
+    suspend fun load(boardId: String = DEFAULT_BOARD_ID): BoardSnapshot? {
+        val rows = dao.getElements(boardId)
+        if (rows.isEmpty()) return null
+        return BoardSnapshot(rows.mapNotNull(CanvasElementEntity::toCanvasElement))
+    }
+
+    suspend fun save(snapshot: BoardSnapshot, boardId: String = DEFAULT_BOARD_ID) {
+        dao.replaceBoard(boardId, snapshot.elements.mapIndexed { index, element ->
+            element.toEntity(boardId, index)
+        })
+    }
+
+    companion object {
+        const val DEFAULT_BOARD_ID = "default"
+    }
+}
+
+internal fun CanvasElement.toEntity(boardId: String, position: Int): CanvasElementEntity =
+    when (this) {
+        is StickyNoteElement -> CanvasElementEntity(
+            id = id, boardId = boardId, position = position, type = "sticky",
+            x = x, y = y, text = text, argb = argb
+        )
+        is TextBlockElement -> CanvasElementEntity(
+            id = id, boardId = boardId, position = position, type = "text",
+            x = x, y = y, text = text
+        )
+        is RectangleElement -> CanvasElementEntity(
+            id = id, boardId = boardId, position = position, type = "rectangle",
+            x = x, y = y, argb = argb, width = width, height = height,
+            rotationDegrees = rotationDegrees
+        )
+    }
+
+internal fun CanvasElementEntity.toCanvasElement(): CanvasElement? =
+    when (type) {
+        "sticky" -> StickyNoteElement(id, text.orEmpty(), x, y, argb ?: 0xFFFFE7A3)
+        "text" -> TextBlockElement(id, text.orEmpty(), x, y)
+        "rectangle" -> RectangleElement(
+            id = id, x = x, y = y, width = width ?: 180f, height = height ?: 110f,
+            argb = argb ?: 0xFFBFD8FF, rotationDegrees = rotationDegrees ?: 0f
+        )
+        else -> null
+    }

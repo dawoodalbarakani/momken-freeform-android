@@ -8,7 +8,7 @@
 - [x] Undo/redo history with gesture transactions
 - [x] Unit tests for history behavior
 - [x] Pin Gradle version in CI and publish debug APK artifact
-- [ ] Confirm first green CI build
+- [x] Confirm green CI build
 
 ## Core canvas
 - [x] Basic text blocks on the canvas
@@ -22,7 +22,8 @@
 - [x] Multi-select, group drag, and alignment controls
 
 ## Documents and media
-- [ ] Room persistence and autosave
+- [x] Room persistence and debounced autosave for the default board
+- [ ] Multiple boards and board management
 - [ ] Image, video, audio, PDF, and file attachments
 - [ ] Tables and link previews
 - [ ] Import/export and board thumbnails

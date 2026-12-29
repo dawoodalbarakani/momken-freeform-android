@@ -30,6 +30,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -39,6 +40,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 import kotlin.math.roundToInt
 import java.util.UUID
@@ -70,8 +74,28 @@ private fun FreeformApp() {
 
 @Composable
 private fun BoardScreen(onToggleTheme: () -> Unit) {
-    val history = remember { BoardHistory(starterBoard()) }
+    var history by remember { mutableStateOf(BoardHistory(starterBoard())) }
     var board by remember { mutableStateOf(history.current) }
+    val context = LocalContext.current
+    val repository = remember(context) {
+        BoardRepository(BoardDatabase.getInstance(context.applicationContext).canvasElementDao())
+    }
+    var persistenceReady by remember { mutableStateOf(false) }
+
+    LaunchedEffect(repository) {
+        val saved = withContext(Dispatchers.IO) { repository.load() }
+        if (saved != null) {
+            history = BoardHistory(saved)
+            board = saved
+        }
+        persistenceReady = true
+    }
+    LaunchedEffect(board, persistenceReady, repository) {
+        if (persistenceReady) {
+            delay(400)
+            withContext(Dispatchers.IO) { repository.save(board) }
+        }
+    }
     var selectedIds by remember { mutableStateOf(setOf<String>()) }
     var selectionMode by remember { mutableStateOf(false) }
     var editingId by remember { mutableStateOf<String?>(null) }

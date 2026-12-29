@@ -178,6 +178,7 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
         }
     }
     var selectedIds by remember { mutableStateOf(setOf<String>()) }
+    var marqueeSelection by remember { mutableStateOf<Pair<InkPoint, InkPoint>?>(null) }
     var selectionMode by remember { mutableStateOf(false) }
     var drawingMode by remember { mutableStateOf(false) }
     var connectorMode by remember { mutableStateOf(false) }
@@ -279,12 +280,36 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                 }
             ) {
                 val gridDotColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.075f)
-                Canvas(Modifier.fillMaxSize().pointerInput(selectionMode, scale, board) {
-                    if (selectionMode) detectTapGestures { position ->
-                        val hit = board.connectorAt(InkPoint(position.x, position.y), 18f / scale)
-                        if (hit != null) selectedIds = setOf(hit.id)
-                    }
-                }) {
+                Canvas(
+                    Modifier.fillMaxSize()
+                        .pointerInput(selectionMode, scale, board) {
+                            if (selectionMode) detectTapGestures { position ->
+                                val hit = board.connectorAt(InkPoint(position.x, position.y), 18f / scale)
+                                if (hit != null) selectedIds = setOf(hit.id)
+                            }
+                        }
+                        .pointerInput(selectionMode, board) {
+                            if (selectionMode) detectDragGestures(
+                                onDragStart = { position ->
+                                    val point = InkPoint(position.x, position.y)
+                                    marqueeSelection = point to point
+                                },
+                                onDragEnd = {
+                                    marqueeSelection?.let { (start, end) ->
+                                        selectedIds = board.elementsIntersecting(
+                                            CanvasSelectionRect.fromPoints(start, end)
+                                        ).map { it.id }.toSet()
+                                    }
+                                    marqueeSelection = null
+                                },
+                                onDragCancel = { marqueeSelection = null }
+                            ) { change, _ ->
+                                change.consume()
+                                val start = marqueeSelection?.first ?: InkPoint(change.position.x, change.position.y)
+                                marqueeSelection = start to InkPoint(change.position.x, change.position.y)
+                            }
+                        }
+                ) {
                     val gridStep = 32.dp.toPx()
                     val dotColor = gridDotColor
                     var gridY = 0f
@@ -337,6 +362,24 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                             drawPath(path, Color(stroke.argb),
                                 style = Stroke(stroke.strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round))
                         }
+                    }
+                    marqueeSelection?.let { (start, end) ->
+                        val rect = CanvasSelectionRect.fromPoints(start, end)
+                        val topLeft = androidx.compose.ui.geometry.Offset(rect.left, rect.top)
+                        val rectSize = androidx.compose.ui.geometry.Size(
+                            rect.right - rect.left, rect.bottom - rect.top
+                        )
+                        drawRect(
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                            topLeft = topLeft,
+                            size = rectSize
+                        )
+                        drawRect(
+                            color = MaterialTheme.colorScheme.primary,
+                            topLeft = topLeft,
+                            size = rectSize,
+                            style = Stroke(width = 1.5.dp.toPx())
+                        )
                     }
                 }
                 board.elements.filterNot { it is InkStrokeElement }.forEach { element ->

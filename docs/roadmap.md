@@ -15,10 +15,11 @@
 - [x] Rectangle shape elements
 - [x] Tap-to-edit text blocks with a single undo/redo transaction
 - [ ] Rich text editing
-- [ ] Shapes, connectors, and z-order controls
+- [x] Basic z-order controls (bring selected to front / send selected to back)
+- [ ] Additional shapes and connectors
 - [ ] Ink drawing and eraser
 - [x] Rectangle resize and rotate handles
-- [ ] Multi-select and alignment (multi-select and group drag implemented; alignment pending)
+- [x] Multi-select, group drag, and alignment controls
 
 ## Documents and media
 - [ ] Room persistence and autosave

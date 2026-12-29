@@ -187,17 +187,26 @@ private fun BoardScreen(onToggleTheme: () -> Unit) {
                 shape = RoundedCornerShape(28.dp), color = Color.White, shadowElevation = 8.dp
             ) {
                 Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ToolButton("Note", Icons.Default.NoteAdd) {
-                        if (editingId != null) commitTextEditing()
-                        addElement(StickyNoteElement("note-${UUID.randomUUID()}", "New idea", 160f, 220f, 0xFFFFE7A3))
-                    }
-                    ToolButton("Text", Icons.Default.TextFields) {
-                        if (editingId != null) commitTextEditing()
-                        addElement(TextBlockElement("text-${UUID.randomUUID()}", "Add your text", 240f, 260f))
-                    }
-                    ToolButton("Shape", Icons.Default.CropSquare) {
-                        if (editingId != null) commitTextEditing()
-                        addElement(RectangleElement("shape-${UUID.randomUUID()}", 320f, 360f))
+                    if (selectionMode && selectedIds.size > 1) {
+                        TextButton(onClick = { history.perform { it.alignElements(selectedIds, ElementAlignment.LEFT) }; refresh() }) { Text("Left") }
+                        TextButton(onClick = { history.perform { it.alignElements(selectedIds, ElementAlignment.CENTER_HORIZONTAL) }; refresh() }) { Text("Center") }
+                        TextButton(onClick = { history.perform { it.alignElements(selectedIds, ElementAlignment.TOP) }; refresh() }) { Text("Top") }
+                        TextButton(onClick = { history.perform { it.alignElements(selectedIds, ElementAlignment.CENTER_VERTICAL) }; refresh() }) { Text("Middle") }
+                        TextButton(onClick = { history.perform { it.bringToFront(selectedIds) }; refresh() }) { Text("Front") }
+                        TextButton(onClick = { history.perform { it.sendToBack(selectedIds) }; refresh() }) { Text("Back") }
+                    } else {
+                        ToolButton("Note", Icons.Default.NoteAdd) {
+                            if (editingId != null) commitTextEditing()
+                            addElement(StickyNoteElement("note-${UUID.randomUUID()}", "New idea", 160f, 220f, 0xFFFFE7A3))
+                        }
+                        ToolButton("Text", Icons.Default.TextFields) {
+                            if (editingId != null) commitTextEditing()
+                            addElement(TextBlockElement("text-${UUID.randomUUID()}", "Add your text", 240f, 260f))
+                        }
+                        ToolButton("Shape", Icons.Default.CropSquare) {
+                            if (editingId != null) commitTextEditing()
+                            addElement(RectangleElement("shape-${UUID.randomUUID()}", 320f, 360f))
+                        }
                     }
                 }
             }

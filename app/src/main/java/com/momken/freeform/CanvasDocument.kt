@@ -38,7 +38,51 @@ data class RectangleElement(
     override fun movedBy(dx: Float, dy: Float) = copy(x = x + dx, y = y + dy)
 }
 
+enum class ElementAlignment { LEFT, CENTER_HORIZONTAL, RIGHT, TOP, CENTER_VERTICAL, BOTTOM }
+
 data class BoardSnapshot(val elements: List<CanvasElement>) {
+    fun alignElements(ids: Set<String>, alignment: ElementAlignment): BoardSnapshot {
+        val selected = elements.filter { it.id in ids }
+        if (selected.size < 2) return this
+
+        fun width(element: CanvasElement) = when (element) {
+            is StickyNoteElement -> 190f
+            is TextBlockElement -> 230f
+            is RectangleElement -> element.width
+        }
+        fun height(element: CanvasElement) = when (element) {
+            is StickyNoteElement -> 164f
+            is TextBlockElement -> 76f
+            is RectangleElement -> element.height
+        }
+
+        val left = selected.minOf { it.x }
+        val top = selected.minOf { it.y }
+        val right = selected.maxOf { it.x + width(it) }
+        val bottom = selected.maxOf { it.y + height(it) }
+        val centerX = (left + right) / 2f
+        val centerY = (top + bottom) / 2f
+
+        return copy(elements = elements.map { element ->
+            if (element.id !in ids) element else when (alignment) {
+                ElementAlignment.LEFT -> element.movedBy(left - element.x, 0f)
+                ElementAlignment.CENTER_HORIZONTAL -> element.movedBy(centerX - (element.x + width(element) / 2f), 0f)
+                ElementAlignment.RIGHT -> element.movedBy(right - (element.x + width(element)), 0f)
+                ElementAlignment.TOP -> element.movedBy(0f, top - element.y)
+                ElementAlignment.CENTER_VERTICAL -> element.movedBy(0f, centerY - (element.y + height(element) / 2f))
+                ElementAlignment.BOTTOM -> element.movedBy(0f, bottom - (element.y + height(element)))
+            }
+        })
+    }
+
+    fun bringToFront(ids: Set<String>) = copy(
+        elements = elements.filter { it.id !in ids } + elements.filter { it.id in ids }
+    )
+
+    fun sendToBack(ids: Set<String>) = copy(
+        elements = elements.filter { it.id in ids } + elements.filter { it.id !in ids }
+    )
+
     fun moveElement(id: String, dx: Float, dy: Float) = moveElements(setOf(id), dx, dy)
 
     fun moveElements(ids: Set<String>, dx: Float, dy: Float) = copy(

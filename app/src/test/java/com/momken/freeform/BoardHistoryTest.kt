@@ -111,6 +111,48 @@ class BoardHistoryTest {
         assertEquals(initial, initial.moveElements(setOf("missing"), 10f, 10f))
     }
 
+    @Test fun aligningLeftUsesLeftmostSelectedEdgeAndLeavesOthersUntouched() {
+        val board = BoardSnapshot(listOf(
+            StickyNoteElement("n1", "A", 20f, 10f, 0xFFFFE7A3),
+            TextBlockElement("t1", "B", 250f, 80f),
+            RectangleElement("r1", 500f, 500f)
+        ))
+        val aligned = board.alignElements(setOf("n1", "t1"), ElementAlignment.LEFT)
+        assertEquals(20f, aligned.elements[0].x, 0f)
+        assertEquals(20f, aligned.elements[1].x, 0f)
+        assertEquals(500f, aligned.elements[2].x, 0f)
+    }
+
+    @Test fun aligningCenterVerticallyUsesCombinedSelectionBounds() {
+        val board = BoardSnapshot(listOf(
+            StickyNoteElement("n1", "A", 0f, 10f, 0xFFFFE7A3),
+            TextBlockElement("t1", "B", 300f, 200f)
+        ))
+        val aligned = board.alignElements(setOf("n1", "t1"), ElementAlignment.CENTER_VERTICAL)
+        val note = aligned.elements[0]
+        val text = aligned.elements[1]
+        assertEquals(0f, note.y, 0f)
+        assertEquals(88f, text.y, 0f)
+    }
+
+    @Test fun zOrderMovesSelectedElementsTogetherAndPreservesRelativeOrder() {
+        val board = BoardSnapshot(listOf(
+            StickyNoteElement("a", "A", 0f, 0f, 0xFFFFE7A3),
+            StickyNoteElement("b", "B", 0f, 0f, 0xFFFFE7A3),
+            StickyNoteElement("c", "C", 0f, 0f, 0xFFFFE7A3),
+            StickyNoteElement("d", "D", 0f, 0f, 0xFFFFE7A3)
+        ))
+        assertEquals(listOf("b", "d", "a", "c"),
+            board.bringToFront(setOf("a", "c")).elements.map { it.id })
+        assertEquals(listOf("a", "c", "b", "d"),
+            board.sendToBack(setOf("a", "c")).elements.map { it.id })
+    }
+
+    @Test fun alignmentWithOneSelectedElementIsNoOp() {
+        val initial = board()
+        assertEquals(initial, initial.alignElements(setOf("n1"), ElementAlignment.LEFT))
+    }
+
     @Test fun editingTextIsOneUndoableTransaction() {
         val initial = BoardSnapshot(listOf(TextBlockElement("t1", "Draft", 0f, 0f)))
         val history = BoardHistory(initial)

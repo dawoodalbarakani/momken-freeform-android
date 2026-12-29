@@ -151,6 +151,7 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val windowLayout = windowLayoutSize(maxWidth)
+        val responsiveMaxWidth = maxWidth
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         Surface(
             color = MaterialTheme.colorScheme.surface,
@@ -259,7 +260,7 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                     fontWeight = FontWeight.Medium)
             }
             Surface(
-                Modifier.align(if (windowLayout == WindowLayoutSize.EXPANDED) Alignment.BottomEnd else Alignment.BottomCenter).padding(horizontal = if (windowLayout == WindowLayoutSize.EXPANDED) 24.dp else 16.dp, vertical = 18.dp).widthIn(max = if (windowLayout == WindowLayoutSize.EXPANDED) 560.dp else maxWidth),
+                Modifier.align(if (windowLayout == WindowLayoutSize.EXPANDED) Alignment.BottomEnd else Alignment.BottomCenter).padding(horizontal = if (windowLayout == WindowLayoutSize.EXPANDED) 24.dp else 16.dp, vertical = 18.dp).widthIn(max = if (windowLayout == WindowLayoutSize.EXPANDED) 560.dp else responsiveMaxWidth),
                 shape = RoundedCornerShape(26.dp),
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
                 shadowElevation = 8.dp,

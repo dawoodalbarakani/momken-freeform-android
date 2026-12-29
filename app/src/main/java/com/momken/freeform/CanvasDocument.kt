@@ -75,6 +75,19 @@ data class RectangleElement(
 
 enum class ElementAlignment { LEFT, CENTER_HORIZONTAL, RIGHT, TOP, CENTER_VERTICAL, BOTTOM }
 
+data class CanvasSelectionRect(val left: Float, val top: Float, val right: Float, val bottom: Float) {
+    fun intersects(other: CanvasSelectionRect): Boolean =
+        left <= other.right && right >= other.left && top <= other.bottom && bottom >= other.top
+
+    companion object {
+        fun fromPoints(first: InkPoint, second: InkPoint) = CanvasSelectionRect(
+            minOf(first.x, second.x), minOf(first.y, second.y),
+            maxOf(first.x, second.x), maxOf(first.y, second.y)
+        )
+    }
+}
+
+
 data class BoardSnapshot(val elements: List<CanvasElement>) {
     fun addConnector(connector: ConnectorElement) = copy(elements = elements + connector)
 
@@ -233,6 +246,25 @@ data class BoardSnapshot(val elements: List<CanvasElement>) {
                 ElementAlignment.BOTTOM -> element.movedBy(0f, bottom - (element.y + height(element)))
             }
         })
+    }
+
+    fun elementsIntersecting(selection: CanvasSelectionRect): List<CanvasElement> {
+        fun bounds(element: CanvasElement): CanvasSelectionRect? = when (element) {
+            is StickyNoteElement -> CanvasSelectionRect(element.x, element.y, element.x + 190f, element.y + 164f)
+            is TextBlockElement -> CanvasSelectionRect(element.x, element.y, element.x + 230f, element.y + 76f)
+            is RectangleElement -> CanvasSelectionRect(element.x, element.y, element.x + element.width, element.y + element.height)
+            is ConnectorElement -> CanvasSelectionRect(
+                minOf(element.start.x, element.end.x), minOf(element.start.y, element.end.y),
+                maxOf(element.start.x, element.end.x), maxOf(element.start.y, element.end.y)
+            )
+            is InkStrokeElement -> element.points.takeIf { it.isNotEmpty() }?.let { points ->
+                CanvasSelectionRect(
+                    points.minOf { it.x }, points.minOf { it.y },
+                    points.maxOf { it.x }, points.maxOf { it.y }
+                )
+            }
+        }
+        return elements.filter { bounds(it)?.intersects(selection) == true }
     }
 
     fun removeElements(ids: Set<String>): BoardSnapshot =

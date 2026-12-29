@@ -81,6 +81,34 @@ class BoardHistoryTest {
         assertEquals(listOf("keep"), history.redo().elements.map { it.id })
     }
 
+    @Test fun marqueeSelectionFindsIntersectingElementsAndIgnoresDistantOnes() {
+        val board = BoardSnapshot(listOf(
+            StickyNoteElement("note", "Idea", 10f, 10f, 0xFFFFE7A3),
+            TextBlockElement("text", "Plan", 220f, 20f),
+            RectangleElement("shape", 400f, 40f, 80f, 60f),
+            ConnectorElement("connector", InkPoint(20f, 240f), InkPoint(100f, 280f)),
+            InkStrokeElement("ink", listOf(InkPoint(140f, 240f), InkPoint(180f, 270f))),
+            StickyNoteElement("outside", "Elsewhere", 700f, 700f, 0xFFFFE7A3)
+        ))
+
+        val selected = board.elementsIntersecting(CanvasSelectionRect.fromPoints(
+            InkPoint(0f, 0f), InkPoint(250f, 300f)
+        ))
+
+        assertEquals(listOf("note", "text", "connector", "ink"), selected.map { it.id })
+    }
+
+    @Test fun marqueeSelectionIncludesElementsTouchingItsBoundary() {
+        val board = BoardSnapshot(listOf(
+            RectangleElement("touching", 100f, 100f, 40f, 40f),
+            RectangleElement("outside", 101f, 101f, 40f, 40f)
+        ))
+
+        assertEquals(listOf("touching"), board.elementsIntersecting(
+            CanvasSelectionRect(0f, 0f, 100f, 100f)
+        ).map { it.id })
+    }
+
     @Test fun connectorFollowsRectangleResize() {
         val board = BoardSnapshot(listOf(
             RectangleElement("r", 0f, 0f, 100f, 80f),

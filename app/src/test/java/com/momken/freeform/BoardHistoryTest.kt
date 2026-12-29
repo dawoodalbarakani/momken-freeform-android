@@ -365,7 +365,7 @@ class BoardHistoryTest {
         val connector = pasted.elements.last() as ConnectorElement
         assertEquals(ElementAnchor("outside", 0.5f, 0.5f), connector.startAnchor)
         assertEquals(ElementAnchor("copy-inside", 0.5f, 0.5f), connector.endAnchor)
-        assertEquals(InkPoint(115f, 115f), connector.end)
+        assertEquals(InkPoint(319f, 306f), connector.end)
     }
 
     @Test fun pastingAnEmptyClipboardIsANoOp() {

@@ -819,7 +819,7 @@ private fun CanvasElementView(
             .border(if (selected) 2.dp else 1.dp,
                 if (selected) selectionColor else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
                 RoundedCornerShape(14.dp))
-            .graphicsLayer { shadowElevation = cardElevation.toPx(); shape = RoundedCornerShape(14.dp); clip = true }
+            .graphicsLayer { shadowElevation = cardElevation.toPx(); shape = RoundedCornerShape(14.dp); clip = false }
             .pointerInput(element.id, editing, selectionMode) {
                 if (!editing) detectTapGestures(
                     onTap = { if (selectionMode) onToggleSelect() else onSelect() },

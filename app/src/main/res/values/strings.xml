@@ -12,6 +12,7 @@
     <string name="middle">Middle</string>
     <string name="bring_front">Front</string>
     <string name="send_back">Back</string>
+    <string name="draw">Draw</string>
     <string name="note">Note</string>
     <string name="text">Text</string>
     <string name="shape">Shape</string>

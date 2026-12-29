@@ -1,10 +1,23 @@
 package com.momken.freeform
 
+data class InkPoint(val x: Float, val y: Float)
+
 sealed interface CanvasElement {
     val id: String
     val x: Float
     val y: Float
     fun movedBy(dx: Float, dy: Float): CanvasElement
+}
+
+data class InkStrokeElement(
+    override val id: String,
+    val points: List<InkPoint>,
+    val argb: Long = 0xFF202124,
+    val strokeWidth: Float = 5f,
+    override val x: Float = points.firstOrNull()?.x ?: 0f,
+    override val y: Float = points.firstOrNull()?.y ?: 0f
+) : CanvasElement {
+    override fun movedBy(dx: Float, dy: Float) = copy(points = points.map { InkPoint(it.x + dx, it.y + dy) }, x = x + dx, y = y + dy)
 }
 
 data class StickyNoteElement(
@@ -49,11 +62,13 @@ data class BoardSnapshot(val elements: List<CanvasElement>) {
             is StickyNoteElement -> 190f
             is TextBlockElement -> 230f
             is RectangleElement -> element.width
+            is InkStrokeElement -> 0f
         }
         fun height(element: CanvasElement) = when (element) {
             is StickyNoteElement -> 164f
             is TextBlockElement -> 76f
             is RectangleElement -> element.height
+            is InkStrokeElement -> 0f
         }
 
         val left = selected.minOf { it.x }

@@ -8,6 +8,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -33,6 +34,7 @@ import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.CropSquare
+import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.NoteAdd
 import androidx.compose.material.icons.filled.Redo
@@ -45,6 +47,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -123,6 +129,8 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
     }
     var selectedIds by remember { mutableStateOf(setOf<String>()) }
     var selectionMode by remember { mutableStateOf(false) }
+    var drawingMode by remember { mutableStateOf(false) }
+    var activeStroke by remember { mutableStateOf<List<InkPoint>>(emptyList()) }
     var editingId by remember { mutableStateOf<String?>(null) }
     var draftText by remember { mutableStateOf("") }
     var scale by remember { mutableFloatStateOf(1f) }
@@ -214,7 +222,26 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                     transformOrigin = TransformOrigin(0f, 0f)
                 }
             ) {
-                board.elements.forEach { element ->
+                Canvas(Modifier.fillMaxSize()) {
+                    val strokes = board.elements.filterIsInstance<InkStrokeElement>() +
+                        listOfNotNull(activeStroke.takeIf { drawingMode && it.isNotEmpty() }?.let {
+                            InkStrokeElement("preview", it)
+                        })
+                    strokes.forEach { stroke ->
+                        val path = Path().apply {
+                            moveTo(stroke.points.first().x, stroke.points.first().y)
+                            stroke.points.drop(1).forEach { lineTo(it.x, it.y) }
+                        }
+                        if (stroke.points.size == 1) {
+                            drawCircle(Color(stroke.argb), stroke.strokeWidth / 2f,
+                                androidx.compose.ui.geometry.Offset(stroke.points.first().x, stroke.points.first().y))
+                        } else {
+                            drawPath(path, Color(stroke.argb),
+                                style = Stroke(stroke.strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                        }
+                    }
+                }
+                board.elements.filterNot { it is InkStrokeElement }.forEach { element ->
                     CanvasElementView(
                         element = element,
                         selected = element.id in selectedIds,
@@ -248,6 +275,30 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                     )
                 }
             }
+            if (drawingMode) {
+                Box(Modifier.fillMaxSize().pointerInput(drawingMode, scale, canvasOffset) {
+                    fun boardPoint(position: androidx.compose.ui.geometry.Offset) = InkPoint(
+                        (position.x - canvasOffset.x) / scale,
+                        (position.y - canvasOffset.y) / scale
+                    )
+                    detectDragGestures(
+                        onDragStart = { position -> activeStroke = listOf(boardPoint(position)) },
+                        onDragEnd = {
+                            if (activeStroke.isNotEmpty()) {
+                                history.perform { it.copy(elements = it.elements + InkStrokeElement(
+                                    "ink-" + UUID.randomUUID().toString(), activeStroke
+                                )) }
+                                refresh()
+                            }
+                            activeStroke = emptyList()
+                        },
+                        onDragCancel = { activeStroke = emptyList() }
+                    ) { change, _ ->
+                        change.consume()
+                        activeStroke = activeStroke + boardPoint(change.position)
+                    }
+                })
+            }
             Surface(
                 Modifier.align(Alignment.TopEnd).padding(14.dp),
                 shape = RoundedCornerShape(24.dp),
@@ -279,6 +330,13 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                         ToolButton(stringResource(R.string.bring_front), Icons.Default.Layers) { history.perform { it.bringToFront(selectedIds) }; refresh() }
                         ToolButton(stringResource(R.string.send_back), Icons.Default.LayersClear) { history.perform { it.sendToBack(selectedIds) }; refresh() }
                     } else {
+                        ToolButton(if (drawingMode) stringResource(R.string.done) else stringResource(R.string.draw),
+                            Icons.Default.Brush) {
+                            drawingMode = !drawingMode
+                            selectionMode = false
+                            selectedIds = emptySet()
+                            activeStroke = emptyList()
+                        }
                         ToolButton(stringResource(R.string.note), Icons.Default.NoteAdd) {
                             if (editingId != null) commitTextEditing()
                             addElement(StickyNoteElement("note-${UUID.randomUUID()}", context.getString(R.string.new_idea), 160f, 220f, 0xFFFFE7A3))
@@ -430,6 +488,7 @@ private fun CanvasElementView(
                 Text(element.text, color = Color(0xFF24262B), fontSize = 20.sp,
                     fontWeight = FontWeight.SemiBold)
             }
+            is InkStrokeElement -> Unit
             is RectangleElement -> if (selected) {
                 Box(
                     Modifier.align(Alignment.BottomEnd).offset(x = 10.dp, y = 10.dp)

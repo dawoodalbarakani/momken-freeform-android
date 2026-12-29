@@ -10,7 +10,8 @@ class BoardPersistenceMappingTest {
             listOf(
                 StickyNoteElement("n1", "Idea", 12f, 24f, 0xFF112233),
                 TextBlockElement("t1", "Heading", 40f, 50f),
-                RectangleElement("r1", 70f, 80f, 210f, 120f, 0xFFABCDEF, 37f)
+                RectangleElement("r1", 70f, 80f, 210f, 120f, 0xFFABCDEF, 37f),
+                InkStrokeElement("ink-1", listOf(InkPoint(1f, 2f), InkPoint(3.5f, 4.5f)), 0xFF123456, 7f)
             )
         )
 

@@ -9,6 +9,21 @@ class BoardHistoryTest {
     private fun board(x: Float = 0f) =
         BoardSnapshot(listOf(StickyNoteElement("n1", "Note", x, 0f, 0xFFFFE7A3)))
 
+    @Test fun inkStrokePreservesOrderedPointsAndMovesAsOneElement() {
+        val stroke = InkStrokeElement("ink-1", listOf(InkPoint(1f, 2f), InkPoint(5f, 8f)))
+        val moved = stroke.movedBy(10f, -3f) as InkStrokeElement
+        assertEquals(listOf(InkPoint(11f, -1f), InkPoint(15f, 5f)), moved.points)
+    }
+
+    @Test fun addingInkStrokeIsOneUndoableEdit() {
+        val history = BoardHistory(board())
+        val stroke = InkStrokeElement("ink-1", listOf(InkPoint(1f, 2f), InkPoint(3f, 4f)))
+        history.perform { it.copy(elements = it.elements + stroke) }
+        assertEquals(stroke, history.current.elements.last())
+        assertEquals(1, history.undo().elements.size)
+        assertEquals(2, history.redo().elements.size)
+    }
+
     @Test fun performCanBeUndoneAndRedone() {
         val history = BoardHistory(board())
         history.perform { board(20f) }

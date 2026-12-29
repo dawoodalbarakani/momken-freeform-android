@@ -95,6 +95,11 @@ internal fun CanvasElement.toEntity(boardId: String, position: Int): CanvasEleme
             id = id, boardId = boardId, position = position, type = "text",
             x = x, y = y, text = text
         )
+        is InkStrokeElement -> CanvasElementEntity(
+            id = id, boardId = boardId, position = position, type = "ink", x = x, y = y,
+            argb = argb, width = strokeWidth,
+            text = points.joinToString(";") { it.x.toString() + "," + it.y.toString() }
+        )
         is RectangleElement -> CanvasElementEntity(
             id = id, boardId = boardId, position = position, type = "rectangle",
             x = x, y = y, argb = argb, width = width, height = height,
@@ -106,6 +111,18 @@ internal fun CanvasElementEntity.toCanvasElement(): CanvasElement? =
     when (type) {
         "sticky" -> StickyNoteElement(id, text.orEmpty(), x, y, argb ?: 0xFFFFE7A3)
         "text" -> TextBlockElement(id, text.orEmpty(), x, y)
+        "ink" -> InkStrokeElement(
+            id = id,
+            points = text.orEmpty().split(";").mapNotNull { pair ->
+                val coordinates = pair.split(",")
+                if (coordinates.size != 2) null else {
+                    val px = coordinates[0].toFloatOrNull()
+                    val py = coordinates[1].toFloatOrNull()
+                    if (px == null || py == null) null else InkPoint(px, py)
+                }
+            },
+            argb = argb ?: 0xFF202124, strokeWidth = width ?: 5f, x = x, y = y
+        ).takeIf { it.points.isNotEmpty() }
         "rectangle" -> RectangleElement(
             id = id, x = x, y = y, width = width ?: 180f, height = height ?: 110f,
             argb = argb ?: 0xFFBFD8FF, rotationDegrees = rotationDegrees ?: 0f

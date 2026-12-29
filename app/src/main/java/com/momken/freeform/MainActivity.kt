@@ -415,7 +415,7 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                             refresh()
                         },
                         onDragEnd = { history.commitTransaction(); refresh() },
-                        onResize = { deltaWidth, deltaHeight ->
+                        onResize = { deltaWidth, deltaHeight, fromLeft, fromTop ->
                             history.update {
                                 it.resizeElementFromCorner(element.id, deltaWidth, deltaHeight, fromLeft, fromTop)
                             }

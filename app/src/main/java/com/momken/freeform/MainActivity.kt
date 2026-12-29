@@ -430,7 +430,8 @@ private fun CanvasElementView(
                                 change.consume()
                                 onResize(amount.x / density, amount.y / density)
                             }
-                        ) {
+                        }
+                ) {
                             Box(Modifier.align(Alignment.Center).size(18.dp).background(Color(0xFF3478F6), CircleShape))
                         }
                 }
@@ -445,7 +446,8 @@ private fun CanvasElementView(
                                 change.consume()
                                 onRotate(amount.x * 0.7f)
                             }
-                        ) {
+                        }
+                ) {
                             Box(
                                 Modifier.align(Alignment.Center).size(18.dp)
                                     .background(Color.White, CircleShape)

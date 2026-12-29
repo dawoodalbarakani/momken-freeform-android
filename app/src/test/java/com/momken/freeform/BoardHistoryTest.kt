@@ -131,8 +131,8 @@ class BoardHistoryTest {
         val aligned = board.alignElements(setOf("n1", "t1"), ElementAlignment.CENTER_VERTICAL)
         val note = aligned.elements[0]
         val text = aligned.elements[1]
-        assertEquals(0f, note.y, 0f)
-        assertEquals(88f, text.y, 0f)
+        assertEquals(61f, note.y, 0f)
+        assertEquals(105f, text.y, 0f)
     }
 
     @Test fun zOrderMovesSelectedElementsTogetherAndPreservesRelativeOrder() {

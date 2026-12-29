@@ -89,6 +89,28 @@ class BoardHistoryTest {
         assertEquals(9f, moved.elements[1].y, 0f)
     }
 
+    @Test fun movingMultipleElementsPreservesTheirRelativePositionsAndOtherElements() {
+        val board = BoardSnapshot(listOf(
+            StickyNoteElement("n1", "First", 10f, 20f, 0xFFFFE7A3),
+            TextBlockElement("t1", "Second", 50f, 70f),
+            RectangleElement("r1", 100f, 120f)
+        ))
+
+        val moved = board.moveElements(setOf("n1", "t1"), 15f, -5f)
+
+        assertEquals(25f, moved.elements[0].x, 0f)
+        assertEquals(15f, moved.elements[0].y, 0f)
+        assertEquals(65f, moved.elements[1].x, 0f)
+        assertEquals(65f, moved.elements[1].y, 0f)
+        assertEquals(100f, moved.elements[2].x, 0f)
+        assertEquals(120f, moved.elements[2].y, 0f)
+    }
+
+    @Test fun movingUnknownSelectionDoesNotChangeBoard() {
+        val initial = board()
+        assertEquals(initial, initial.moveElements(setOf("missing"), 10f, 10f))
+    }
+
     @Test fun editingTextIsOneUndoableTransaction() {
         val initial = BoardSnapshot(listOf(TextBlockElement("t1", "Draft", 0f, 0f)))
         val history = BoardHistory(initial)

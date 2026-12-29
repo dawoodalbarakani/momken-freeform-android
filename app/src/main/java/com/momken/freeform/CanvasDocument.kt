@@ -39,9 +39,11 @@ data class RectangleElement(
 }
 
 data class BoardSnapshot(val elements: List<CanvasElement>) {
-    fun moveElement(id: String, dx: Float, dy: Float) = copy(
+    fun moveElement(id: String, dx: Float, dy: Float) = moveElements(setOf(id), dx, dy)
+
+    fun moveElements(ids: Set<String>, dx: Float, dy: Float) = copy(
         elements = elements.map { element ->
-            if (element.id == id) element.movedBy(dx, dy) else element
+            if (element.id in ids) element.movedBy(dx, dy) else element
         }
     )
 

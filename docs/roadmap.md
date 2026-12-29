@@ -18,7 +18,7 @@
 - [ ] Shapes, connectors, and z-order controls
 - [ ] Ink drawing and eraser
 - [x] Rectangle resize and rotate handles
-- [ ] Multi-select and alignment
+- [ ] Multi-select and alignment (multi-select and group drag implemented; alignment pending)
 
 ## Documents and media
 - [ ] Room persistence and autosave

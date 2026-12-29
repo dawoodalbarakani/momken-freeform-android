@@ -72,7 +72,8 @@ private fun FreeformApp() {
 private fun BoardScreen(onToggleTheme: () -> Unit) {
     val history = remember { BoardHistory(starterBoard()) }
     var board by remember { mutableStateOf(history.current) }
-    var selectedId by remember { mutableStateOf<String?>(null) }
+    var selectedIds by remember { mutableStateOf(setOf<String>()) }
+    var selectionMode by remember { mutableStateOf(false) }
     var editingId by remember { mutableStateOf<String?>(null) }
     var draftText by remember { mutableStateOf("") }
     var scale by remember { mutableFloatStateOf(1f) }
@@ -81,13 +82,13 @@ private fun BoardScreen(onToggleTheme: () -> Unit) {
     fun refresh() { board = history.current }
     fun addElement(element: CanvasElement) {
         history.perform { it.copy(elements = it.elements + element) }
-        selectedId = element.id
+        selectedIds = setOf(element.id)
         refresh()
     }
     fun startTextEditing(element: TextBlockElement) {
         if (editingId == element.id) return
         editingId = element.id
-        selectedId = element.id
+        selectedIds = setOf(element.id)
         draftText = element.text
         history.beginTransaction()
     }
@@ -109,12 +110,16 @@ private fun BoardScreen(onToggleTheme: () -> Unit) {
                 Text("Ideas that move", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
                 Text("Personal board", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
             }
-            IconButton(onClick = { board = history.undo(); selectedId = null }, enabled = history.canUndo) {
+            IconButton(onClick = { board = history.undo(); selectedIds = emptySet() }, enabled = history.canUndo) {
                 Icon(Icons.Default.Undo, contentDescription = "Undo")
             }
-            IconButton(onClick = { board = history.redo(); selectedId = null }, enabled = history.canRedo) {
+            IconButton(onClick = { board = history.redo(); selectedIds = emptySet() }, enabled = history.canRedo) {
                 Icon(Icons.Default.Redo, contentDescription = "Redo")
             }
+            TextButton(onClick = {
+                selectionMode = !selectionMode
+                selectedIds = emptySet()
+            }) { Text(if (selectionMode) "Done" else "Select") }
             IconButton(onClick = onToggleTheme) {
                 Icon(Icons.Default.MoreHoriz, contentDescription = "Toggle theme")
             }
@@ -137,14 +142,15 @@ private fun BoardScreen(onToggleTheme: () -> Unit) {
                 board.elements.forEach { element ->
                     CanvasElementView(
                         element = element,
-                        selected = selectedId == element.id,
+                        selected = element.id in selectedIds,
+                        selectionMode = selectionMode,
                         editing = editingId == element.id,
                         draftText = draftText,
                         onDraftTextChange = { draftText = it },
                         onEditStart = { text -> startTextEditing(text) },
                         onEditCommit = { commitTextEditing() },
-                        onSelect = { selectedId = element.id },
-                        onDragStart = { selectedId = element.id; history.beginTransaction() },
+                        onSelect = { selectedIds = setOf(element.id) },
+                        onDragStart = { selectedIds = setOf(element.id); history.beginTransaction() },
                         onMove = { delta ->
                             history.update { it.moveElement(element.id, delta.x, delta.y) }
                             refresh()
@@ -192,9 +198,10 @@ private fun BoardScreen(onToggleTheme: () -> Unit) {
         }
         Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Text("Board 1", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            Text(if (selectionMode) "${selectedIds.size} selected" else "Board 1",
+                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             Spacer(Modifier.weight(1f))
-            Text("Tap text to edit · Drag to arrange · Pinch to zoom",
+            Text(if (selectionMode) "Tap items to add or remove" else "Tap text to edit · Drag to arrange · Pinch to zoom",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
         }
     }
@@ -214,12 +221,13 @@ private fun ToolButton(label: String, icon: androidx.compose.ui.graphics.vector.
 private fun CanvasElementView(
     element: CanvasElement,
     selected: Boolean,
+    selectionMode: Boolean,
     editing: Boolean,
     draftText: String,
     onDraftTextChange: (String) -> Unit,
     onEditStart: (TextBlockElement) -> Unit,
     onEditCommit: () -> Unit,
-    onSelect: () -> Unit,
+    onToggleSelect: () -> Unit,
     onDragStart: () -> Unit,
     onMove: (androidx.compose.ui.geometry.Offset) -> Unit,
     onDragEnd: () -> Unit,
@@ -256,13 +264,14 @@ private fun CanvasElementView(
             .background(fill, RoundedCornerShape(8.dp))
             .border(if (selected) 2.dp else 1.dp,
                 if (selected) Color(0xFF3478F6) else Color(0x18000000), RoundedCornerShape(8.dp))
-            .then(if (element is TextBlockElement && !editing) {
+            .then(if (selectionMode) Modifier.clickable { onToggleSelect() } else Modifier)
+            .then(if (element is TextBlockElement && !editing && !selectionMode) {
                 Modifier.clickable { onEditStart(element) }
             } else Modifier)
             .pointerInput(element.id, editing) {
                 if (!editing) {
                     detectDragGestures(
-                        onDragStart = { onSelect(); onDragStart() },
+                        onDragStart = onDragStart,
                         onDragEnd = onDragEnd,
                         onDragCancel = onDragEnd
                     ) { change, dragAmount ->

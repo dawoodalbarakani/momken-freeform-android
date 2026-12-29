@@ -29,7 +29,9 @@
 - [ ] Import/export and board thumbnails
 
 ## Product
-- [ ] Arabic RTL and English localization
-- [ ] Accessibility and adaptive layouts
+- [x] First-pass visual hierarchy, adaptive tool dock, and theme toggle
+- [x] Arabic and English resources for core canvas actions
+- [x] 48dp touch areas for shape transform handles
+- [ ] Full accessibility audit and responsive device testing
 - [ ] Board sharing and collaboration
 - [ ] Search, folders, and templates

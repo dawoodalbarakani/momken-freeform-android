@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_tagline">أفكار تتحرك</string>
+    <string name="saved">تم الحفظ</string>
+    <string name="saving">جارٍ الحفظ…</string>
+    <string name="loading">جارٍ تحميل اللوحة…</string>
+    <string name="undo">تراجع</string>
+    <string name="redo">إعادة</string>
+    <string name="toggle_theme">تبديل المظهر الفاتح والداكن</string>
+    <string name="align_left">محاذاة لليسار</string>
+    <string name="center">توسيط</string>
+    <string name="align_top">محاذاة للأعلى</string>
+    <string name="middle">وسط عمودي</string>
+    <string name="bring_front">إحضار للأمام</string>
+    <string name="send_back">إرسال للخلف</string>
+    <string name="note">ملاحظة</string>
+    <string name="text">نص</string>
+    <string name="shape">شكل</string>
+    <string name="select">تحديد</string>
+    <string name="done">تم</string>
+    <string name="selected_count">تم تحديد %1$d</string>
+    <string name="board_default">اللوحة 1</string>
+    <string name="tap_to_select">المس العناصر لتحديدها</string>
+    <string name="canvas_gestures">اسحب للترتيب · قرّب بإصبعين للتكبير</string>
+</resources>

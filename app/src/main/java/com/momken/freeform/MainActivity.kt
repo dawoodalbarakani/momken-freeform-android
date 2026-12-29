@@ -4,7 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateDpAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -22,6 +22,14 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.AlignHorizontalLeft
+import androidx.compose.material.icons.filled.AlignHorizontalCenter
+import androidx.compose.material.icons.filled.VerticalAlignTop
+import androidx.compose.material.icons.filled.VerticalAlignCenter
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.LayersClear
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.CropSquare
@@ -40,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.graphicsLayer
@@ -159,29 +168,29 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Ideas that move", fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
+                    Text(stringResource(R.string.app_tagline), fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
                         color = MaterialTheme.colorScheme.onSurface)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Surface(Modifier.size(6.dp), shape = CircleShape,
                             color = if (saveState == "Saved") Color(0xFF31A56A) else MaterialTheme.colorScheme.tertiary) {}
                         Spacer(Modifier.width(6.dp))
-                        Text(saveState, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        Text(when (saveState) { "Saved" -> stringResource(R.string.saved); "Saving…" -> stringResource(R.string.saving); else -> stringResource(R.string.loading) }, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 11.sp)
                     }
                 }
                 IconButton(onClick = { board = history.undo(); selectedIds = emptySet() },
                     enabled = history.canUndo, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Default.Undo, contentDescription = "Undo",
+                    Icon(Icons.Default.Undo, contentDescription = stringResource(R.string.undo),
                         tint = if (history.canUndo) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline)
                 }
                 IconButton(onClick = { board = history.redo(); selectedIds = emptySet() },
                     enabled = history.canRedo, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Default.Redo, contentDescription = "Redo",
+                    Icon(Icons.Default.Redo, contentDescription = stringResource(R.string.redo),
                         tint = if (history.canRedo) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline)
                 }
                 IconButton(onClick = onToggleTheme, modifier = Modifier.size(48.dp)) {
                     Icon(if (dark) Icons.Default.LightMode else Icons.Default.DarkMode,
-                        contentDescription = "Toggle light and dark theme")
+                        contentDescription = stringResource(R.string.toggle_theme))
                 }
             }
         }
@@ -258,26 +267,26 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     if (selectionMode && selectedIds.size > 1) {
-                        ToolButton("Left", Icons.Default.AlignHorizontalLeft) { history.perform { it.alignElements(selectedIds, ElementAlignment.LEFT) }; refresh() }
-                        ToolButton("Center", Icons.Default.AlignHorizontalCenter) { history.perform { it.alignElements(selectedIds, ElementAlignment.CENTER_HORIZONTAL) }; refresh() }
-                        ToolButton("Top", Icons.Default.VerticalAlignTop) { history.perform { it.alignElements(selectedIds, ElementAlignment.TOP) }; refresh() }
-                        ToolButton("Middle", Icons.Default.VerticalAlignCenter) { history.perform { it.alignElements(selectedIds, ElementAlignment.CENTER_VERTICAL) }; refresh() }
-                        ToolButton("Front", Icons.Default.Layers) { history.perform { it.bringToFront(selectedIds) }; refresh() }
-                        ToolButton("Back", Icons.Default.LayersClear) { history.perform { it.sendToBack(selectedIds) }; refresh() }
+                        ToolButton(stringResource(R.string.align_left), Icons.Default.AlignHorizontalLeft) { history.perform { it.alignElements(selectedIds, ElementAlignment.LEFT) }; refresh() }
+                        ToolButton(stringResource(R.string.center), Icons.Default.AlignHorizontalCenter) { history.perform { it.alignElements(selectedIds, ElementAlignment.CENTER_HORIZONTAL) }; refresh() }
+                        ToolButton(stringResource(R.string.align_top), Icons.Default.VerticalAlignTop) { history.perform { it.alignElements(selectedIds, ElementAlignment.TOP) }; refresh() }
+                        ToolButton(stringResource(R.string.middle), Icons.Default.VerticalAlignCenter) { history.perform { it.alignElements(selectedIds, ElementAlignment.CENTER_VERTICAL) }; refresh() }
+                        ToolButton(stringResource(R.string.bring_front), Icons.Default.Layers) { history.perform { it.bringToFront(selectedIds) }; refresh() }
+                        ToolButton(stringResource(R.string.send_back), Icons.Default.LayersClear) { history.perform { it.sendToBack(selectedIds) }; refresh() }
                     } else {
-                        ToolButton("Note", Icons.Default.NoteAdd) {
+                        ToolButton(stringResource(R.string.note), Icons.Default.NoteAdd) {
                             if (editingId != null) commitTextEditing()
                             addElement(StickyNoteElement("note-${UUID.randomUUID()}", "New idea", 160f, 220f, 0xFFFFE7A3))
                         }
-                        ToolButton("Text", Icons.Default.TextFields) {
+                        ToolButton(stringResource(R.string.text), Icons.Default.TextFields) {
                             if (editingId != null) commitTextEditing()
                             addElement(TextBlockElement("text-${UUID.randomUUID()}", "Add your text", 240f, 260f))
                         }
-                        ToolButton("Shape", Icons.Default.CropSquare) {
+                        ToolButton(stringResource(R.string.shape), Icons.Default.CropSquare) {
                             if (editingId != null) commitTextEditing()
                             addElement(RectangleElement("shape-${UUID.randomUUID()}", 320f, 360f))
                         }
-                        ToolButton(if (selectionMode) "Done" else "Select",
+                        ToolButton(if (selectionMode) stringResource(R.string.done) else stringResource(R.string.select),
                             if (selectionMode) Icons.Default.CheckCircle else Icons.Default.SelectAll) {
                             selectionMode = !selectionMode
                             selectedIds = emptySet()
@@ -288,11 +297,11 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
         }
         Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Text(if (selectionMode) "${selectedIds.size} selected" else "Board 1",
+            Text(if (selectionMode) stringResource(R.string.selected_count, selectedIds.size) else stringResource(R.string.board_default),
                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp,
                 fontWeight = FontWeight.Medium)
             Spacer(Modifier.weight(1f))
-            Text(if (selectionMode) "Tap items to select" else "Drag to arrange  ·  Pinch to zoom",
+            Text(if (selectionMode) stringResource(R.string.tap_to_select) else stringResource(R.string.canvas_gestures),
                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
         }
     }
@@ -412,8 +421,7 @@ private fun CanvasElementView(
             is RectangleElement -> if (selected) {
                 Box(
                     Modifier.align(Alignment.BottomEnd).offset(x = 10.dp, y = 10.dp)
-                        .size(24.dp).background(Color(0xFF3478F6), CircleShape)
-                        .pointerInput(element.id) {
+                        .size(48.dp).pointerInput(element.id) {
                             detectDragGestures(
                                 onDragStart = { onDragStart() },
                                 onDragEnd = onDragEnd,
@@ -422,13 +430,12 @@ private fun CanvasElementView(
                                 change.consume()
                                 onResize(amount.x / density, amount.y / density)
                             }
+                        ) {
+                            Box(Modifier.align(Alignment.Center).size(18.dp).background(Color(0xFF3478F6), CircleShape))
                         }
-                )
                 Box(
                     Modifier.align(Alignment.TopCenter).offset(y = (-30).dp)
-                        .size(22.dp).background(Color.White, CircleShape)
-                        .border(2.dp, Color(0xFF3478F6), CircleShape)
-                        .pointerInput(element.id) {
+                        .size(48.dp).pointerInput(element.id) {
                             detectDragGestures(
                                 onDragStart = { onDragStart() },
                                 onDragEnd = onDragEnd,
@@ -437,8 +444,13 @@ private fun CanvasElementView(
                                 change.consume()
                                 onRotate(amount.x * 0.7f)
                             }
+                        ) {
+                            Box(
+                                Modifier.align(Alignment.Center).size(18.dp)
+                                    .background(Color.White, CircleShape)
+                                    .border(2.dp, Color(0xFF3478F6), CircleShape)
+                            )
                         }
-                )
             }
         }
     }

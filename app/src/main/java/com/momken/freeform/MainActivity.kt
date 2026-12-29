@@ -311,7 +311,7 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
 private fun ToolButton(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.width(58.dp).semantics { contentDescription = listOf(label) }
+        modifier = Modifier.width(58.dp).semantics { contentDescription = label }
     ) {
         FilledTonalIconButton(onClick = onClick, modifier = Modifier.size(44.dp)) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(21.dp))
@@ -433,6 +433,7 @@ private fun CanvasElementView(
                         ) {
                             Box(Modifier.align(Alignment.Center).size(18.dp).background(Color(0xFF3478F6), CircleShape))
                         }
+                }
                 Box(
                     Modifier.align(Alignment.TopCenter).offset(y = (-30).dp)
                         .size(48.dp).pointerInput(element.id) {
@@ -451,6 +452,7 @@ private fun CanvasElementView(
                                     .border(2.dp, Color(0xFF3478F6), CircleShape)
                             )
                         }
+                }
             }
         }
     }

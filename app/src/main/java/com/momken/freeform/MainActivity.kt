@@ -20,6 +20,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
@@ -278,7 +279,12 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                 }
             ) {
                 val gridDotColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.075f)
-                Canvas(Modifier.fillMaxSize()) {
+                Canvas(Modifier.fillMaxSize().pointerInput(selectionMode, scale, board) {
+                    if (selectionMode) detectTapGestures { position ->
+                        val hit = board.connectorAt(InkPoint(position.x, position.y), 18f / scale)
+                        if (hit != null) selectedIds = setOf(hit.id)
+                    }
+                }) {
                     val gridStep = 32.dp.toPx()
                     val dotColor = gridDotColor
                     var gridY = 0f
@@ -365,6 +371,51 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                             refresh()
                         }
                     )
+                }
+                if (selectionMode) {
+                    board.elements.filterIsInstance<ConnectorElement>()
+                        .filter { it.id in selectedIds }
+                        .forEach { connector ->
+                            listOf(true, false).forEach { isStart ->
+                                val endpoint = if (isStart) connector.start else connector.end
+                                Box(
+                                    Modifier.offset(x = (endpoint.x - 20f).dp, y = (endpoint.y - 20f).dp)
+                                        .size(40.dp)
+                                        .background(MaterialTheme.colorScheme.surface, CircleShape)
+                                        .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                                        .pointerInput(connector.id, isStart) {
+                                            detectDragGestures(
+                                                onDragStart = { history.beginTransaction() },
+                                                onDragEnd = {
+                                                    history.update { it.attachConnectorToNearbyElements(connector.id) }
+                                                    history.commitTransaction()
+                                                    refresh()
+                                                },
+                                                onDragCancel = {
+                                                    history.update { it.attachConnectorToNearbyElements(connector.id) }
+                                                    history.commitTransaction()
+                                                    refresh()
+                                                }
+                                            ) { change, amount ->
+                                                change.consume()
+                                                history.update {
+                                                    val current = it.elements.filterIsInstance<ConnectorElement>()
+                                                        .firstOrNull { item -> item.id == connector.id }
+                                                    val point = if (isStart) current?.start else current?.end
+                                                    if (point == null) it else it.moveConnectorEndpoint(
+                                                        connector.id, isStart,
+                                                        InkPoint(point.x + amount.x, point.y + amount.y)
+                                                    )
+                                                }
+                                                refresh()
+                                            }
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Box(Modifier.size(12.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+                                }
+                            }
+                        }
                 }
             }
             if (connectorMode) {

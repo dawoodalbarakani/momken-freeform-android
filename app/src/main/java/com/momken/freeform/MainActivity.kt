@@ -3,8 +3,16 @@ package com.momken.freeform
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateIntOffsetAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -94,7 +102,46 @@ private fun starterBoard() = BoardSnapshot(
 @Composable
 private fun FreeformApp() {
     var dark by remember { mutableStateOf(false) }
-    MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
+    val lightColors = lightColorScheme(
+        primary = Color(0xFF087BFF), onPrimary = Color.White,
+        primaryContainer = Color(0xFFDCEBFF), onPrimaryContainer = Color(0xFF082C55),
+        secondary = Color(0xFF5B6472), onSecondary = Color.White,
+        secondaryContainer = Color(0xFFE8EDF4), onSecondaryContainer = Color(0xFF202A38),
+        tertiary = Color(0xFF268B72), onTertiary = Color.White,
+        background = Color(0xFFF5F6F8), onBackground = Color(0xFF1C1D20),
+        surface = Color(0xFFFCFCFD), onSurface = Color(0xFF1C1D20),
+        surfaceVariant = Color(0xFFE9EDF2), onSurfaceVariant = Color(0xFF626B78),
+        surfaceContainerLow = Color(0xFFF1F3F6), surfaceContainer = Color(0xFFEAEDF2),
+        outline = Color(0xFF929BA8), outlineVariant = Color(0xFFDCE1E8)
+    )
+    val darkColors = darkColorScheme(
+        primary = Color(0xFF79B5FF), onPrimary = Color(0xFF002F61),
+        primaryContainer = Color(0xFF164A7E), onPrimaryContainer = Color(0xFFD6E8FF),
+        secondary = Color(0xFFB9C4D3), onSecondary = Color(0xFF26313F),
+        secondaryContainer = Color(0xFF354252), onSecondaryContainer = Color(0xFFDCE5F1),
+        tertiary = Color(0xFF76D5B9), onTertiary = Color(0xFF00382B),
+        background = Color(0xFF101216), onBackground = Color(0xFFE6E9EF),
+        surface = Color(0xFF191C22), onSurface = Color(0xFFE6E9EF),
+        surfaceVariant = Color(0xFF2B3039), onSurfaceVariant = Color(0xFFB8C0CC),
+        surfaceContainerLow = Color(0xFF20242B), surfaceContainer = Color(0xFF272C34),
+        outline = Color(0xFF7D8795), outlineVariant = Color(0xFF3A424D)
+    )
+    val appShapes = Shapes(
+        extraSmall = RoundedCornerShape(8.dp), small = RoundedCornerShape(12.dp),
+        medium = RoundedCornerShape(18.dp), large = RoundedCornerShape(24.dp),
+        extraLarge = RoundedCornerShape(30.dp)
+    )
+    MaterialTheme(
+        colorScheme = if (dark) darkColors else lightColors,
+        typography = Typography(
+            headlineSmall = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 24.sp),
+            titleMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 16.sp),
+            bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 23.sp),
+            bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
+            labelMedium = TextStyle(fontWeight = FontWeight.Medium, fontSize = 12.sp)
+        ),
+        shapes = appShapes
+    ) {
         Surface(Modifier.fillMaxSize()) {
             BoardScreen(dark = dark, onToggleTheme = { dark = !dark })
         }
@@ -231,6 +278,17 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                 }
             ) {
                 Canvas(Modifier.fillMaxSize()) {
+                    val gridStep = 32.dp.toPx()
+                    val dotColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.075f)
+                    var gridY = 0f
+                    while (gridY < size.height) {
+                        var gridX = 0f
+                        while (gridX < size.width) {
+                            drawCircle(dotColor, radius = 1.15.dp.toPx(), center = androidx.compose.ui.geometry.Offset(gridX, gridY))
+                            gridX += gridStep
+                        }
+                        gridY += gridStep
+                    }
                     fun drawConnector(connector: ConnectorElement) {
                         val start = androidx.compose.ui.geometry.Offset(connector.start.x, connector.start.y)
                         val end = androidx.compose.ui.geometry.Offset(connector.end.x, connector.end.y)
@@ -393,7 +451,10 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                     fontWeight = FontWeight.Medium)
             }
             Surface(
-                Modifier.align(if (windowLayout == WindowLayoutSize.EXPANDED) Alignment.BottomEnd else Alignment.BottomCenter).padding(horizontal = if (windowLayout == WindowLayoutSize.EXPANDED) 24.dp else 16.dp, vertical = 18.dp).widthIn(max = if (windowLayout == WindowLayoutSize.EXPANDED) 560.dp else responsiveMaxWidth),
+                Modifier.align(if (windowLayout == WindowLayoutSize.EXPANDED) Alignment.BottomEnd else Alignment.BottomCenter)
+                    .padding(horizontal = if (windowLayout == WindowLayoutSize.EXPANDED) 24.dp else 16.dp, vertical = 18.dp)
+                    .widthIn(max = if (windowLayout == WindowLayoutSize.EXPANDED) 560.dp else responsiveMaxWidth)
+                    .animateContentSize(spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)),
                 shape = RoundedCornerShape(26.dp),
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
                 shadowElevation = 8.dp,
@@ -420,7 +481,11 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                             selectedIds = emptySet()
                             activeConnector = null
                         }
-                        if (connectorMode) {
+                        AnimatedVisibility(
+                            visible = connectorMode,
+                            enter = fadeIn() + slideInVertically { it / 3 },
+                            exit = fadeOut() + slideOutVertically { it / 3 }
+                        ) {
                             ToolButton(if (connectorStyle == ConnectorStyle.ARROW) stringResource(R.string.arrow) else stringResource(R.string.line),
                                 Icons.Default.CallMade) {
                                 connectorStyle = if (connectorStyle == ConnectorStyle.ARROW) ConnectorStyle.LINE else ConnectorStyle.ARROW
@@ -435,15 +500,21 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                             activeStroke = emptyList()
                             eraseMode = false
                         }
-                        if (drawingMode) {
-                            InkColorOption(0xFF202124, inkColor == 0xFF202124, stringResource(R.string.ink_color_black)) { inkColor = 0xFF202124 }
-                            InkColorOption(0xFF3478F6, inkColor == 0xFF3478F6, stringResource(R.string.ink_color_blue)) { inkColor = 0xFF3478F6 }
-                            InkColorOption(0xFFE5484D, inkColor == 0xFFE5484D, stringResource(R.string.ink_color_red)) { inkColor = 0xFFE5484D }
-                            InkColorOption(0xFF2E9D62, inkColor == 0xFF2E9D62, stringResource(R.string.ink_color_green)) { inkColor = 0xFF2E9D62 }
-                            InkWidthOption(3f, inkWidth == 3f, stringResource(R.string.ink_width_small)) { inkWidth = 3f }
-                            InkWidthOption(5f, inkWidth == 5f, stringResource(R.string.ink_width_medium)) { inkWidth = 5f }
-                            InkWidthOption(9f, inkWidth == 9f, stringResource(R.string.ink_width_large)) { inkWidth = 9f }
-                            ToolButton(stringResource(R.string.eraser), Icons.Default.Delete) { eraseMode = !eraseMode }
+                        AnimatedVisibility(
+                            visible = drawingMode,
+                            enter = fadeIn() + slideInVertically { it / 3 },
+                            exit = fadeOut() + slideOutVertically { it / 3 }
+                        ) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                InkColorOption(0xFF202124, inkColor == 0xFF202124, stringResource(R.string.ink_color_black)) { inkColor = 0xFF202124 }
+                                InkColorOption(0xFF3478F6, inkColor == 0xFF3478F6, stringResource(R.string.ink_color_blue)) { inkColor = 0xFF3478F6 }
+                                InkColorOption(0xFFE5484D, inkColor == 0xFFE5484D, stringResource(R.string.ink_color_red)) { inkColor = 0xFFE5484D }
+                                InkColorOption(0xFF2E9D62, inkColor == 0xFF2E9D62, stringResource(R.string.ink_color_green)) { inkColor = 0xFF2E9D62 }
+                                InkWidthOption(3f, inkWidth == 3f, stringResource(R.string.ink_width_small)) { inkWidth = 3f }
+                                InkWidthOption(5f, inkWidth == 5f, stringResource(R.string.ink_width_medium)) { inkWidth = 5f }
+                                InkWidthOption(9f, inkWidth == 9f, stringResource(R.string.ink_width_large)) { inkWidth = 9f }
+                                ToolButton(stringResource(R.string.eraser), Icons.Default.Delete) { eraseMode = !eraseMode }
+                            }
                         }
                         ToolButton(stringResource(R.string.note), Icons.Default.NoteAdd) {
                             if (editingId != null) commitTextEditing()
@@ -549,18 +620,21 @@ private fun CanvasElementView(
         is StickyNoteElement -> 190.dp
         is TextBlockElement -> 230.dp
         is RectangleElement -> element.width.dp
+        is ConnectorElement -> 1.dp
         is InkStrokeElement -> 1.dp
     }
     val height = when (element) {
         is StickyNoteElement -> 164.dp
         is TextBlockElement -> 76.dp
         is RectangleElement -> element.height.dp
+        is ConnectorElement -> 1.dp
         is InkStrokeElement -> 1.dp
     }
     val fill = when (element) {
         is StickyNoteElement -> Color(element.argb)
         is TextBlockElement -> Color.White
         is RectangleElement -> Color(element.argb)
+        is ConnectorElement -> Color.Transparent
         is InkStrokeElement -> Color.Transparent
     }
     val density = LocalDensity.current.density
@@ -583,12 +657,17 @@ private fun CanvasElementView(
         label = "selection-border"
     )
     val cardElevation by animateDpAsState(
-        targetValue = if (selected) 5.dp else 1.dp,
+        targetValue = if (selected) 7.dp else 1.dp,
         animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy),
         label = "element-elevation"
     )
+    val animatedOffset by animateIntOffsetAsState(
+        targetValue = IntOffset(element.x.roundToInt(), element.y.roundToInt()),
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessHigh),
+        label = "element-position"
+    )
     Box(
-        Modifier.offset { IntOffset(element.x.roundToInt(), element.y.roundToInt()) }
+        Modifier.offset { animatedOffset }
             .size(width, height)
             .graphicsLayer { if (element is RectangleElement) rotationZ = element.rotationDegrees }
             .background(fill, RoundedCornerShape(14.dp))
@@ -634,7 +713,7 @@ private fun CanvasElementView(
                 Text(element.text, color = Color(0xFF24262B), fontSize = 20.sp,
                     fontWeight = FontWeight.SemiBold)
             }
-            is InkStrokeElement -> Unit
+            is InkStrokeElement, is ConnectorElement -> Unit
             is RectangleElement -> if (selected) {
                 Box(
                     Modifier.align(Alignment.BottomEnd).offset(x = 10.dp, y = 10.dp)

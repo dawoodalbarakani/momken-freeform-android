@@ -17,6 +17,15 @@ class BoardHistoryTest {
         assertEquals(ConnectorStyle.ARROW, moved.style)
     }
 
+    @Test fun connectorBoundsAreUsedWhenAligningMixedElements() {
+        val connector = ConnectorElement("c1", InkPoint(10f, 20f), InkPoint(110f, 70f))
+        val note = StickyNoteElement("n2", "Note", 180f, 100f, 0xFFFFE7A3)
+        val aligned = BoardSnapshot(listOf(connector, note)).alignElements(
+            setOf("c1", "n2"), ElementAlignment.LEFT
+        )
+        assertEquals(10f, aligned.elements[1].x)
+    }
+
     @Test fun connectorCanBeAddedAndUndoneAsOneBoardEdit() {
         val initial = board()
         val history = BoardHistory(initial)

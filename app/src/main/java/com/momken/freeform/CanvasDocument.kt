@@ -118,12 +118,14 @@ data class BoardSnapshot(val elements: List<CanvasElement>) {
             is StickyNoteElement -> 190f
             is TextBlockElement -> 230f
             is RectangleElement -> element.width
+            is ConnectorElement -> kotlin.math.abs(element.end.x - element.start.x)
             is InkStrokeElement -> 0f
         }
         fun height(element: CanvasElement) = when (element) {
             is StickyNoteElement -> 164f
             is TextBlockElement -> 76f
             is RectangleElement -> element.height
+            is ConnectorElement -> kotlin.math.abs(element.end.y - element.start.y)
             is InkStrokeElement -> 0f
         }
 

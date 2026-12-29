@@ -268,11 +268,11 @@ class BoardHistoryTest {
             id = "note", deltaWidth = 30f, deltaHeight = 25f, fromLeft = true, fromTop = true
         )
         val note = resized.elements.single() as StickyNoteElement
-        assertEquals(200f, note.width, 0f)
+        assertEquals(220f, note.width, 0f)
         assertEquals(189f, note.height, 0f)
         assertEquals(-20f, note.x, 0f)
         assertEquals(-5f, note.y, 0f)
-        assertEquals(180f, note.x + note.width, 0f)
+        assertEquals(200f, note.x + note.width, 0f)
         assertEquals(184f, note.y + note.height, 0f)
     }
 

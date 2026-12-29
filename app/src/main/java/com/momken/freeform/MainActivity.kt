@@ -744,7 +744,7 @@ private fun InkWidthOption(width: Float, selected: Boolean, label: String, onCli
 }
 
 @Composable
-private fun ResizeHandle(
+private fun BoxScope.ResizeHandle(
     alignment: Alignment,
     offsetX: Dp,
     offsetY: Dp,

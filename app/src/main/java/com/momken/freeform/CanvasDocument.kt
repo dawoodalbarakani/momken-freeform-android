@@ -346,24 +346,28 @@ data class BoardSnapshot(val elements: List<CanvasElement>) {
         fromTop: Boolean
     ) = copy(
         elements = elements.map { element ->
-            if (element.id != id || (element !is StickyNoteElement && element !is RectangleElement)) {
-                element
-            } else {
-                val minWidth = if (element is StickyNoteElement) 96f else 48f
-                val minHeight = if (element is StickyNoteElement) 80f else 48f
-                val nextWidth = (element.width + deltaWidth).coerceAtLeast(minWidth)
-                val nextHeight = (element.height + deltaHeight).coerceAtLeast(minHeight)
-                val adjustedX = element.x + if (fromLeft) element.width - nextWidth else 0f
-                val adjustedY = element.y + if (fromTop) element.height - nextHeight else 0f
-                when (element) {
-                    is StickyNoteElement -> element.copy(
-                        x = adjustedX, y = adjustedY, width = nextWidth, height = nextHeight
+            when (element) {
+                is StickyNoteElement -> if (element.id == id) {
+                    val nextWidth = (element.width + deltaWidth).coerceAtLeast(96f)
+                    val nextHeight = (element.height + deltaHeight).coerceAtLeast(80f)
+                    element.copy(
+                        x = element.x + if (fromLeft) element.width - nextWidth else 0f,
+                        y = element.y + if (fromTop) element.height - nextHeight else 0f,
+                        width = nextWidth,
+                        height = nextHeight
                     )
-                    is RectangleElement -> element.copy(
-                        x = adjustedX, y = adjustedY, width = nextWidth, height = nextHeight
+                } else element
+                is RectangleElement -> if (element.id == id) {
+                    val nextWidth = (element.width + deltaWidth).coerceAtLeast(48f)
+                    val nextHeight = (element.height + deltaHeight).coerceAtLeast(48f)
+                    element.copy(
+                        x = element.x + if (fromLeft) element.width - nextWidth else 0f,
+                        y = element.y + if (fromTop) element.height - nextHeight else 0f,
+                        width = nextWidth,
+                        height = nextHeight
                     )
-                    else -> element
-                }
+                } else element
+                else -> element
             }
         }
     ).repositionAnchoredConnectors()

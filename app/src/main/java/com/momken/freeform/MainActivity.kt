@@ -434,7 +434,6 @@ private fun CanvasElementView(
                 ) {
                             Box(Modifier.align(Alignment.Center).size(18.dp).background(Color(0xFF3478F6), CircleShape))
                         }
-                }
                 Box(
                     Modifier.align(Alignment.TopCenter).offset(y = (-30).dp)
                         .size(48.dp).pointerInput(element.id) {

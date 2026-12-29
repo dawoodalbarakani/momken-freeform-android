@@ -217,14 +217,14 @@ data class BoardSnapshot(val elements: List<CanvasElement>) {
         if (selected.size < 2) return this
 
         fun width(element: CanvasElement) = when (element) {
-            is StickyNoteElement -> it.width
+            is StickyNoteElement -> element.width
             is TextBlockElement -> 230f
             is RectangleElement -> element.width
             is ConnectorElement -> kotlin.math.abs(element.end.x - element.start.x)
             is InkStrokeElement -> 0f
         }
         fun height(element: CanvasElement) = when (element) {
-            is StickyNoteElement -> it.height
+            is StickyNoteElement -> element.height
             is TextBlockElement -> 76f
             is RectangleElement -> element.height
             is ConnectorElement -> kotlin.math.abs(element.end.y - element.start.y)

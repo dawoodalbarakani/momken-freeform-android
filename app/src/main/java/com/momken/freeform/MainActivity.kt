@@ -416,7 +416,9 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                         },
                         onDragEnd = { history.commitTransaction(); refresh() },
                         onResize = { deltaWidth, deltaHeight ->
-                            history.update { it.resizeElement(element.id, deltaWidth, deltaHeight) }
+                            history.update {
+                                it.resizeElementFromCorner(element.id, deltaWidth, deltaHeight, fromLeft, fromTop)
+                            }
                             refresh()
                         },
                         onRotate = { deltaDegrees ->
@@ -742,6 +744,54 @@ private fun InkWidthOption(width: Float, selected: Boolean, label: String, onCli
 }
 
 @Composable
+private fun ResizeHandle(
+    alignment: Alignment,
+    offsetX: Dp,
+    offsetY: Dp,
+    fromLeft: Boolean,
+    fromTop: Boolean,
+    elementId: String,
+    label: String,
+    increaseLabel: String,
+    decreaseLabel: String,
+    density: Float,
+    onDragStart: () -> Unit,
+    onResize: (Float, Float, Boolean, Boolean) -> Unit,
+    onDragEnd: () -> Unit
+) {
+    Box(
+        Modifier.align(alignment).offset(x = offsetX, y = offsetY)
+            .size(48.dp)
+            .semantics {
+                contentDescription = label
+                customActions = listOf(
+                    CustomAccessibilityAction(increaseLabel) {
+                        onDragStart(); onResize(12f, 12f, fromLeft, fromTop); onDragEnd(); true
+                    },
+                    CustomAccessibilityAction(decreaseLabel) {
+                        onDragStart(); onResize(-12f, -12f, fromLeft, fromTop); onDragEnd(); true
+                    }
+                )
+            }
+            .pointerInput(elementId, fromLeft, fromTop) {
+                detectDragGestures(
+                    onDragStart = { onDragStart() },
+                    onDragEnd = onDragEnd,
+                    onDragCancel = onDragEnd
+                ) { change, amount ->
+                    change.consume()
+                    onResize(amount.x / density, amount.y / density, fromLeft, fromTop)
+                }
+            }
+    ) {
+        Box(
+            Modifier.align(Alignment.Center).size(18.dp)
+                .background(Color(0xFF3478F6), CircleShape)
+        )
+    }
+}
+
+@Composable
 private fun CanvasElementView(
     element: CanvasElement,
     selected: Boolean,
@@ -756,7 +806,7 @@ private fun CanvasElementView(
     onDragStart: () -> Unit,
     onMove: (androidx.compose.ui.geometry.Offset) -> Unit,
     onDragEnd: () -> Unit,
-    onResize: (Float, Float) -> Unit,
+    onResize: (Float, Float, Boolean, Boolean) -> Unit,
     onRotate: (Float) -> Unit
 ) {
     val width = when (element) {
@@ -876,27 +926,15 @@ private fun CanvasElementView(
             }
             is InkStrokeElement, is ConnectorElement -> Unit
             is RectangleElement, is StickyNoteElement -> if (selected) {
-                Box(
-                    Modifier.align(Alignment.BottomEnd).offset(x = 10.dp, y = 10.dp)
-                        .size(48.dp).semantics {
-                            contentDescription = if (element is StickyNoteElement) resizeNoteLabel else resizeLabel
-                            customActions = listOf(
-                                CustomAccessibilityAction(increaseSizeLabel) { onDragStart(); onResize(12f, 12f); onDragEnd(); true },
-                                CustomAccessibilityAction(decreaseSizeLabel) { onDragStart(); onResize(-12f, -12f); onDragEnd(); true }
-                            )
-                        }.pointerInput(element.id) {
-                            detectDragGestures(
-                                onDragStart = { onDragStart() },
-                                onDragEnd = onDragEnd,
-                                onDragCancel = onDragEnd
-                            ) { change, amount ->
-                                change.consume()
-                                onResize(amount.x / density, amount.y / density)
-                            }
-                        }
-                ) {
-                            Box(Modifier.align(Alignment.Center).size(18.dp).background(Color(0xFF3478F6), CircleShape))
-                        }
+                val handleLabel = if (element is StickyNoteElement) resizeNoteLabel else resizeLabel
+                ResizeHandle(Alignment.TopStart, (-10).dp, (-10).dp, true, true, element.id,
+                    handleLabel, increaseSizeLabel, decreaseSizeLabel, density, onDragStart, onResize, onDragEnd)
+                ResizeHandle(Alignment.TopEnd, 10.dp, (-10).dp, false, true, element.id,
+                    handleLabel, increaseSizeLabel, decreaseSizeLabel, density, onDragStart, onResize, onDragEnd)
+                ResizeHandle(Alignment.BottomStart, (-10).dp, 10.dp, true, false, element.id,
+                    handleLabel, increaseSizeLabel, decreaseSizeLabel, density, onDragStart, onResize, onDragEnd)
+                ResizeHandle(Alignment.BottomEnd, 10.dp, 10.dp, false, false, element.id,
+                    handleLabel, increaseSizeLabel, decreaseSizeLabel, density, onDragStart, onResize, onDragEnd)
                 Box(
                     Modifier.align(Alignment.TopCenter).offset(y = (-30).dp)
                         .size(48.dp).semantics {
@@ -916,13 +954,13 @@ private fun CanvasElementView(
                             }
                         }
                 ) {
-                            Box(
-                                Modifier.align(Alignment.Center).size(18.dp)
-                                    .background(Color.White, CircleShape)
-                                    .border(2.dp, Color(0xFF3478F6), CircleShape)
-                            )
-                        }
+                    Box(
+                        Modifier.align(Alignment.Center).size(18.dp)
+                            .background(Color.White, CircleShape)
+                            .border(2.dp, Color(0xFF3478F6), CircleShape)
+                    )
                 }
+            }
             }
         }
     }

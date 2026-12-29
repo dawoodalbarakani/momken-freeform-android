@@ -262,6 +262,30 @@ class BoardHistoryTest {
         assertEquals(80f, minimum.height, 0f)
     }
 
+    @Test fun resizingStickyNoteFromTopLeftKeepsOppositeCornerFixed() {
+        val initial = BoardSnapshot(listOf(StickyNoteElement("note", "Idea", 10f, 20f, 0xFFFFE7A3)))
+        val resized = initial.resizeElementFromCorner(
+            id = "note", deltaWidth = 30f, deltaHeight = 25f, fromLeft = true, fromTop = true
+        )
+        val note = resized.elements.single() as StickyNoteElement
+        assertEquals(200f, note.width, 0f)
+        assertEquals(189f, note.height, 0f)
+        assertEquals(-20f, note.x, 0f)
+        assertEquals(-5f, note.y, 0f)
+        assertEquals(180f, note.x + note.width, 0f)
+        assertEquals(184f, note.y + note.height, 0f)
+    }
+
+    @Test fun resizingStickyNoteFromLeftHonorsMinimumAndKeepsRightEdgeFixed() {
+        val initial = BoardSnapshot(listOf(StickyNoteElement("note", "Idea", 10f, 20f, 0xFFFFE7A3)))
+        val resized = initial.resizeElementFromCorner(
+            id = "note", deltaWidth = -500f, deltaHeight = 0f, fromLeft = true, fromTop = false
+        )
+        val note = resized.elements.single() as StickyNoteElement
+        assertEquals(96f, note.width, 0f)
+        assertEquals(104f, note.x + note.width, 0f)
+    }
+
     @Test fun resizingRectangleKeepsMinimumDimensionsAndOtherElements() {
         val board = BoardSnapshot(listOf(
             RectangleElement("shape", 0f, 0f, 100f, 80f),

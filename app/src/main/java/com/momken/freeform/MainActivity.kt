@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.CropSquare
 import androidx.compose.material.icons.filled.Brush
+import androidx.compose.material.icons.filled.CallMade
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.NoteAdd
@@ -131,6 +132,9 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
     var selectedIds by remember { mutableStateOf(setOf<String>()) }
     var selectionMode by remember { mutableStateOf(false) }
     var drawingMode by remember { mutableStateOf(false) }
+    var connectorMode by remember { mutableStateOf(false) }
+    var activeConnector by remember { mutableStateOf<Pair<InkPoint, InkPoint>?>(null) }
+    var connectorStyle by remember { mutableStateOf(ConnectorStyle.ARROW) }
     var activeStroke by remember { mutableStateOf<List<InkPoint>>(emptyList()) }
     var eraseMode by remember { mutableStateOf(false) }
     var inkColor by remember { mutableLongStateOf(0xFF202124) }
@@ -227,6 +231,31 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                 }
             ) {
                 Canvas(Modifier.fillMaxSize()) {
+                    fun drawConnector(connector: ConnectorElement) {
+                        val start = androidx.compose.ui.geometry.Offset(connector.start.x, connector.start.y)
+                        val end = androidx.compose.ui.geometry.Offset(connector.end.x, connector.end.y)
+                        val color = Color(connector.argb)
+                        drawLine(color, start, end, connector.strokeWidth, cap = StrokeCap.Round)
+                        if (connector.style == ConnectorStyle.ARROW) {
+                            val angle = kotlin.math.atan2(end.y - start.y, end.x - start.x)
+                            val headLength = (connector.strokeWidth * 4f).coerceAtLeast(14f)
+                            val spread = 0.55f
+                            val left = androidx.compose.ui.geometry.Offset(
+                                end.x - headLength * kotlin.math.cos(angle - spread),
+                                end.y - headLength * kotlin.math.sin(angle - spread)
+                            )
+                            val right = androidx.compose.ui.geometry.Offset(
+                                end.x - headLength * kotlin.math.cos(angle + spread),
+                                end.y - headLength * kotlin.math.sin(angle + spread)
+                            )
+                            drawLine(color, end, left, connector.strokeWidth, cap = StrokeCap.Round)
+                            drawLine(color, end, right, connector.strokeWidth, cap = StrokeCap.Round)
+                        }
+                    }
+                    board.elements.filterIsInstance<ConnectorElement>().forEach(::drawConnector)
+                    activeConnector?.let { (start, end) ->
+                        drawConnector(ConnectorElement("preview-connector", start, end, connectorStyle))
+                    }
                     val strokes = board.elements.filterIsInstance<InkStrokeElement>() +
                         listOfNotNull(activeStroke.takeIf { drawingMode && it.isNotEmpty() }?.let {
                             InkStrokeElement("preview", it, inkColor, inkWidth)
@@ -278,6 +307,39 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                         }
                     )
                 }
+            }
+            if (connectorMode) {
+                Box(Modifier.fillMaxSize().pointerInput(connectorMode, scale, canvasOffset, connectorStyle) {
+                    fun boardPoint(position: androidx.compose.ui.geometry.Offset) = InkPoint(
+                        (position.x - canvasOffset.x) / scale,
+                        (position.y - canvasOffset.y) / scale
+                    )
+                    detectDragGestures(
+                        onDragStart = { position ->
+                            val point = boardPoint(position)
+                            activeConnector = point to point
+                        },
+                        onDragEnd = {
+                            val draft = activeConnector
+                            if (draft != null && kotlin.math.hypot(
+                                    (draft.second.x - draft.first.x).toDouble(),
+                                    (draft.second.y - draft.first.y).toDouble()
+                                ) >= 8.0
+                            ) {
+                                history.perform { it.addConnector(ConnectorElement(
+                                    "connector-${UUID.randomUUID()}", draft.first, draft.second, connectorStyle
+                                )) }
+                                refresh()
+                            }
+                            activeConnector = null
+                        },
+                        onDragCancel = { activeConnector = null }
+                    ) { change, _ ->
+                        change.consume()
+                        val start = activeConnector?.first ?: boardPoint(change.position)
+                        activeConnector = start to boardPoint(change.position)
+                    }
+                })
             }
             if (drawingMode) {
                 Box(Modifier.fillMaxSize().pointerInput(drawingMode, eraseMode, scale, canvasOffset, inkColor, inkWidth) {
@@ -350,9 +412,24 @@ private fun BoardScreen(dark: Boolean, onToggleTheme: () -> Unit) {
                         ToolButton(stringResource(R.string.bring_front), Icons.Default.Layers) { history.perform { it.bringToFront(selectedIds) }; refresh() }
                         ToolButton(stringResource(R.string.send_back), Icons.Default.LayersClear) { history.perform { it.sendToBack(selectedIds) }; refresh() }
                     } else {
+                        ToolButton(if (connectorMode) stringResource(R.string.done) else stringResource(R.string.connector),
+                            Icons.Default.CallMade) {
+                            connectorMode = !connectorMode
+                            drawingMode = false
+                            selectionMode = false
+                            selectedIds = emptySet()
+                            activeConnector = null
+                        }
+                        if (connectorMode) {
+                            ToolButton(if (connectorStyle == ConnectorStyle.ARROW) stringResource(R.string.arrow) else stringResource(R.string.line),
+                                Icons.Default.CallMade) {
+                                connectorStyle = if (connectorStyle == ConnectorStyle.ARROW) ConnectorStyle.LINE else ConnectorStyle.ARROW
+                            }
+                        }
                         ToolButton(if (drawingMode) stringResource(R.string.done) else stringResource(R.string.draw),
                             Icons.Default.Brush) {
                             drawingMode = !drawingMode
+                            connectorMode = false
                             selectionMode = false
                             selectedIds = emptySet()
                             activeStroke = emptyList()

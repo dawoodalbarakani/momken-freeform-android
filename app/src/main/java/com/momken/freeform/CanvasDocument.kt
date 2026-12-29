@@ -2,6 +2,24 @@ package com.momken.freeform
 
 data class InkPoint(val x: Float, val y: Float)
 
+enum class ConnectorStyle { LINE, ARROW }
+
+data class ConnectorElement(
+    override val id: String,
+    val start: InkPoint,
+    val end: InkPoint,
+    val style: ConnectorStyle = ConnectorStyle.LINE,
+    val argb: Long = 0xFF3478F6,
+    val strokeWidth: Float = 4f
+) : CanvasElement {
+    override val x: Float get() = start.x
+    override val y: Float get() = start.y
+    override fun movedBy(dx: Float, dy: Float) = copy(
+        start = InkPoint(start.x + dx, start.y + dy),
+        end = InkPoint(end.x + dx, end.y + dy)
+    )
+}
+
 sealed interface CanvasElement {
     val id: String
     val x: Float
@@ -54,6 +72,8 @@ data class RectangleElement(
 enum class ElementAlignment { LEFT, CENTER_HORIZONTAL, RIGHT, TOP, CENTER_VERTICAL, BOTTOM }
 
 data class BoardSnapshot(val elements: List<CanvasElement>) {
+    fun addConnector(connector: ConnectorElement) = copy(elements = elements + connector)
+
     fun eraseInkAt(point: InkPoint, radius: Float): BoardSnapshot {
         fun distanceToSegmentSquared(px: Float, py: Float, start: InkPoint, end: InkPoint): Float {
             val dx = end.x - start.x

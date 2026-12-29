@@ -13,6 +13,9 @@
     <string name="bring_front">Front</string>
     <string name="send_back">Back</string>
     <string name="draw">Draw</string>
+    <string name="connector">Connector</string>
+    <string name="arrow">Arrow</string>
+    <string name="line">Line</string>
     <string name="eraser">Erase</string>
     <string name="ink_color_black">Black ink</string>
     <string name="ink_color_blue">Blue ink</string>

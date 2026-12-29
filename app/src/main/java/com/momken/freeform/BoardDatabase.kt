@@ -105,6 +105,12 @@ internal fun CanvasElement.toEntity(boardId: String, position: Int): CanvasEleme
             x = x, y = y, argb = argb, width = width, height = height,
             rotationDegrees = rotationDegrees
         )
+        is ConnectorElement -> CanvasElementEntity(
+            id = id, boardId = boardId, position = position,
+            type = if (style == ConnectorStyle.ARROW) "connector_arrow" else "connector_line",
+            x = start.x, y = start.y, argb = argb, width = strokeWidth,
+            text = "${end.x},${end.y}"
+        )
     }
 
 internal fun CanvasElementEntity.toCanvasElement(): CanvasElement? =
@@ -127,5 +133,15 @@ internal fun CanvasElementEntity.toCanvasElement(): CanvasElement? =
             id = id, x = x, y = y, width = width ?: 180f, height = height ?: 110f,
             argb = argb ?: 0xFFBFD8FF, rotationDegrees = rotationDegrees ?: 0f
         )
+        "connector_line", "connector_arrow" -> {
+            val coordinates = text.orEmpty().split(",")
+            val endX = coordinates.getOrNull(0)?.toFloatOrNull()
+            val endY = coordinates.getOrNull(1)?.toFloatOrNull()
+            if (endX == null || endY == null) null else ConnectorElement(
+                id = id, start = InkPoint(x, y), end = InkPoint(endX, endY),
+                style = if (type == "connector_arrow") ConnectorStyle.ARROW else ConnectorStyle.LINE,
+                argb = argb ?: 0xFF3478F6, strokeWidth = width ?: 4f
+            )
+        }
         else -> null
     }

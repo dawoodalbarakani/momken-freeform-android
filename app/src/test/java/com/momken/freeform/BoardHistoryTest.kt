@@ -9,6 +9,24 @@ class BoardHistoryTest {
     private fun board(x: Float = 0f) =
         BoardSnapshot(listOf(StickyNoteElement("n1", "Note", x, 0f, 0xFFFFE7A3)))
 
+    @Test fun connectorMovesBothEndpointsAndKeepsItsStyle() {
+        val connector = ConnectorElement("c1", InkPoint(10f, 20f), InkPoint(90f, 80f), ConnectorStyle.ARROW)
+        val moved = connector.movedBy(5f, -3f) as ConnectorElement
+        assertEquals(InkPoint(15f, 17f), moved.start)
+        assertEquals(InkPoint(95f, 77f), moved.end)
+        assertEquals(ConnectorStyle.ARROW, moved.style)
+    }
+
+    @Test fun connectorCanBeAddedAndUndoneAsOneBoardEdit() {
+        val initial = board()
+        val history = BoardHistory(initial)
+        val connector = ConnectorElement("c1", InkPoint(0f, 0f), InkPoint(100f, 50f), ConnectorStyle.ARROW)
+        history.perform { it.addConnector(connector) }
+        assertEquals(connector, history.current.elements.last())
+        assertEquals(initial, history.undo())
+        assertEquals(connector, history.redo().elements.last())
+    }
+
     @Test fun inkStrokePreservesOrderedPointsAndMovesAsOneElement() {
         val stroke = InkStrokeElement("ink-1", listOf(InkPoint(1f, 2f), InkPoint(5f, 8f)))
         val moved = stroke.movedBy(10f, -3f) as InkStrokeElement

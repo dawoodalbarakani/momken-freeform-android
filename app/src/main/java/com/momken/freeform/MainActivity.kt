@@ -3,12 +3,18 @@ package com.momken.freeform
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateDpAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -16,6 +22,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.CropSquare
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.NoteAdd
@@ -29,6 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -81,6 +91,7 @@ private fun BoardScreen(onToggleTheme: () -> Unit) {
         BoardRepository(BoardDatabase.getInstance(context.applicationContext).canvasElementDao())
     }
     var persistenceReady by remember { mutableStateOf(false) }
+    var saveState by remember { mutableStateOf("Loading board…") }
 
     LaunchedEffect(repository) {
         val saved = withContext(Dispatchers.IO) { repository.load() }
@@ -89,11 +100,14 @@ private fun BoardScreen(onToggleTheme: () -> Unit) {
             board = saved
         }
         persistenceReady = true
+        saveState = "Saved"
     }
     LaunchedEffect(board, persistenceReady, repository) {
         if (persistenceReady) {
+            saveState = "Saving…"
             delay(400)
             withContext(Dispatchers.IO) { repository.save(board) }
+            saveState = "Saved"
         }
     }
     var selectedIds by remember { mutableStateOf(setOf<String>()) }
@@ -125,30 +139,53 @@ private fun BoardScreen(onToggleTheme: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-        Row(
-            Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 1.dp
         ) {
-            IconButton(onClick = {}) { Icon(Icons.Default.ArrowBack, contentDescription = "Back") }
-            Column(Modifier.weight(1f)) {
-                Text("Ideas that move", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                Text("Personal board", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-            }
-            IconButton(onClick = { board = history.undo(); selectedIds = emptySet() }, enabled = history.canUndo) {
-                Icon(Icons.Default.Undo, contentDescription = "Undo")
-            }
-            IconButton(onClick = { board = history.redo(); selectedIds = emptySet() }, enabled = history.canRedo) {
-                Icon(Icons.Default.Redo, contentDescription = "Redo")
-            }
-            TextButton(onClick = {
-                selectionMode = !selectionMode
-                selectedIds = emptySet()
-            }) { Text(if (selectionMode) "Done" else "Select") }
-            IconButton(onClick = onToggleTheme) {
-                Icon(Icons.Default.MoreHoriz, contentDescription = "Toggle theme")
+            Row(
+                Modifier.fillMaxWidth().height(72.dp).padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.size(42.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.CropSquare, contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Ideas that move", fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
+                        color = MaterialTheme.colorScheme.onSurface)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Surface(Modifier.size(6.dp), shape = CircleShape,
+                            color = if (saveState == "Saved") Color(0xFF31A56A) else MaterialTheme.colorScheme.tertiary) {}
+                        Spacer(Modifier.width(6.dp))
+                        Text(saveState, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 11.sp)
+                    }
+                }
+                IconButton(onClick = { board = history.undo(); selectedIds = emptySet() },
+                    enabled = history.canUndo, modifier = Modifier.size(48.dp)) {
+                    Icon(Icons.Default.Undo, contentDescription = "Undo",
+                        tint = if (history.canUndo) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline)
+                }
+                IconButton(onClick = { board = history.redo(); selectedIds = emptySet() },
+                    enabled = history.canRedo, modifier = Modifier.size(48.dp)) {
+                    Icon(Icons.Default.Redo, contentDescription = "Redo",
+                        tint = if (history.canRedo) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline)
+                }
+                IconButton(onClick = onToggleTheme, modifier = Modifier.size(48.dp)) {
+                    Icon(if (darkModeState()) Icons.Default.LightMode else Icons.Default.DarkMode,
+                        contentDescription = "Toggle light and dark theme")
+                }
             }
         }
-        Box(Modifier.weight(1f).fillMaxWidth().background(Color(0xFFF3F4F7))) {
+        Box(Modifier.weight(1f).fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow)) {
             Box(
                 Modifier.fillMaxSize().pointerInput(Unit) {
                     detectTransformGestures { _, pan, zoom, _ ->
@@ -200,24 +237,33 @@ private fun BoardScreen(onToggleTheme: () -> Unit) {
             Surface(
                 Modifier.align(Alignment.TopEnd).padding(14.dp),
                 shape = RoundedCornerShape(24.dp),
-                color = Color.White.copy(alpha = 0.94f),
-                shadowElevation = 3.dp
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+                shadowElevation = 2.dp,
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Text("${(scale * 100).roundToInt()}%", Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                    color = Color(0xFF252A34), fontSize = 12.sp)
+                    color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium)
             }
             Surface(
-                Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp),
-                shape = RoundedCornerShape(28.dp), color = Color.White, shadowElevation = 8.dp
+                Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 18.dp),
+                shape = RoundedCornerShape(26.dp),
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
+                shadowElevation = 8.dp,
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
-                Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     if (selectionMode && selectedIds.size > 1) {
-                        TextButton(onClick = { history.perform { it.alignElements(selectedIds, ElementAlignment.LEFT) }; refresh() }) { Text("Left") }
-                        TextButton(onClick = { history.perform { it.alignElements(selectedIds, ElementAlignment.CENTER_HORIZONTAL) }; refresh() }) { Text("Center") }
-                        TextButton(onClick = { history.perform { it.alignElements(selectedIds, ElementAlignment.TOP) }; refresh() }) { Text("Top") }
-                        TextButton(onClick = { history.perform { it.alignElements(selectedIds, ElementAlignment.CENTER_VERTICAL) }; refresh() }) { Text("Middle") }
-                        TextButton(onClick = { history.perform { it.bringToFront(selectedIds) }; refresh() }) { Text("Front") }
-                        TextButton(onClick = { history.perform { it.sendToBack(selectedIds) }; refresh() }) { Text("Back") }
+                        ToolButton("Left", Icons.Default.AlignHorizontalLeft) { history.perform { it.alignElements(selectedIds, ElementAlignment.LEFT) }; refresh() }
+                        ToolButton("Center", Icons.Default.AlignHorizontalCenter) { history.perform { it.alignElements(selectedIds, ElementAlignment.CENTER_HORIZONTAL) }; refresh() }
+                        ToolButton("Top", Icons.Default.VerticalAlignTop) { history.perform { it.alignElements(selectedIds, ElementAlignment.TOP) }; refresh() }
+                        ToolButton("Middle", Icons.Default.VerticalAlignCenter) { history.perform { it.alignElements(selectedIds, ElementAlignment.CENTER_VERTICAL) }; refresh() }
+                        ToolButton("Front", Icons.Default.Layers) { history.perform { it.bringToFront(selectedIds) }; refresh() }
+                        ToolButton("Back", Icons.Default.LayersClear) { history.perform { it.sendToBack(selectedIds) }; refresh() }
                     } else {
                         ToolButton("Note", Icons.Default.NoteAdd) {
                             if (editingId != null) commitTextEditing()
@@ -231,6 +277,11 @@ private fun BoardScreen(onToggleTheme: () -> Unit) {
                             if (editingId != null) commitTextEditing()
                             addElement(RectangleElement("shape-${UUID.randomUUID()}", 320f, 360f))
                         }
+                        ToolButton(if (selectionMode) "Done" else "Select",
+                            if (selectionMode) Icons.Default.CheckCircle else Icons.Default.SelectAll) {
+                            selectionMode = !selectionMode
+                            selectedIds = emptySet()
+                        }
                     }
                 }
             }
@@ -238,9 +289,10 @@ private fun BoardScreen(onToggleTheme: () -> Unit) {
         Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Text(if (selectionMode) "${selectedIds.size} selected" else "Board 1",
-                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp,
+                fontWeight = FontWeight.Medium)
             Spacer(Modifier.weight(1f))
-            Text(if (selectionMode) "Tap items to add or remove" else "Tap text to edit · Drag to arrange · Pinch to zoom",
+            Text(if (selectionMode) "Tap items to select" else "Drag to arrange  ·  Pinch to zoom",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
         }
     }
@@ -248,11 +300,15 @@ private fun BoardScreen(onToggleTheme: () -> Unit) {
 
 @Composable
 private fun ToolButton(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(64.dp)) {
-        FilledIconButton(onClick = onClick, modifier = Modifier.size(42.dp)) {
-            Icon(icon, contentDescription = label)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.width(58.dp).semantics { contentDescription = label }
+    ) {
+        FilledTonalIconButton(onClick = onClick, modifier = Modifier.size(44.dp)) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(21.dp))
         }
-        Text(label, fontSize = 9.sp, color = Color(0xFF50545D))
+        Text(label, fontSize = 10.sp, fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
     }
 }
 
@@ -296,13 +352,26 @@ private fun CanvasElementView(
             focusRequester.requestFocus()
         }
     }
+    val selectionColor by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy),
+        label = "selection-border"
+    )
+    val cardElevation by animateDpAsState(
+        targetValue = if (selected) 5.dp else 1.dp,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy),
+        label = "element-elevation"
+    )
     Box(
         Modifier.offset { IntOffset(element.x.roundToInt(), element.y.roundToInt()) }
             .size(width, height)
             .graphicsLayer { if (element is RectangleElement) rotationZ = element.rotationDegrees }
-            .background(fill, RoundedCornerShape(8.dp))
+            .background(fill, RoundedCornerShape(14.dp))
+            .then(if (selected) Modifier else Modifier)
             .border(if (selected) 2.dp else 1.dp,
-                if (selected) Color(0xFF3478F6) else Color(0x18000000), RoundedCornerShape(8.dp))
+                if (selected) selectionColor else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                RoundedCornerShape(14.dp))
+            .graphicsLayer { shadowElevation = cardElevation.toPx(); shape = RoundedCornerShape(14.dp); clip = true }
             .then(if (selectionMode) Modifier.clickable { onToggleSelect() } else Modifier)
             .then(if (element is TextBlockElement && !editing && !selectionMode) {
                 Modifier.clickable { onEditStart(element) }
@@ -322,8 +391,9 @@ private fun CanvasElementView(
             .padding(if (element is RectangleElement) 0.dp else 16.dp)
     ) {
         when (element) {
-            is StickyNoteElement -> Text(element.text, color = Color(0xFF24262B),
-                fontSize = 17.sp, fontWeight = FontWeight.Medium)
+            is StickyNoteElement -> Text(element.text, color = Color(0xFF292B31),
+                fontSize = 17.sp, fontWeight = FontWeight.Medium,
+                lineHeight = 23.sp)
             is TextBlockElement -> if (editing) {
                 BasicTextField(
                     value = draftText,

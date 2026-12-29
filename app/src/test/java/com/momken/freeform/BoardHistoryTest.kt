@@ -55,6 +55,29 @@ class BoardHistoryTest {
         assertEquals(24f, moved.y, 0f)
     }
 
+    @Test fun resizingRectangleKeepsMinimumDimensionsAndOtherElements() {
+        val board = BoardSnapshot(listOf(
+            RectangleElement("shape", 0f, 0f, 100f, 80f),
+            StickyNoteElement("note", "Untouched", 4f, 5f, 0xFFFFE7A3)
+        ))
+        val resized = board.resizeRectangle("shape", -200f, 20f)
+        val shape = resized.elements[0] as RectangleElement
+        assertEquals(48f, shape.width, 0f)
+        assertEquals(100f, shape.height, 0f)
+        assertEquals(4f, resized.elements[1].x, 0f)
+    }
+
+    @Test fun rotatingRectanglePreservesPositionAndSize() {
+        val shape = RectangleElement("shape", 12f, 18f, 140f, 90f)
+        val rotated = BoardSnapshot(listOf(shape)).rotateRectangle("shape", 45f)
+            .elements.single() as RectangleElement
+        assertEquals(45f, rotated.rotationDegrees, 0f)
+        assertEquals(12f, rotated.x, 0f)
+        assertEquals(18f, rotated.y, 0f)
+        assertEquals(140f, rotated.width, 0f)
+        assertEquals(90f, rotated.height, 0f)
+    }
+
     @Test fun movingBoardElementLeavesOtherElementsUnchanged() {
         val board = BoardSnapshot(listOf(
             StickyNoteElement("n1", "Keep", 1f, 2f, 0xFFFFE7A3),

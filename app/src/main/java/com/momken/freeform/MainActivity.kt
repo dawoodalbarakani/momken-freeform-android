@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -29,6 +30,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextStyle
@@ -147,7 +149,15 @@ private fun BoardScreen(onToggleTheme: () -> Unit) {
                             history.update { it.moveElement(element.id, delta.x, delta.y) }
                             refresh()
                         },
-                        onDragEnd = { history.commitTransaction(); refresh() }
+                        onDragEnd = { history.commitTransaction(); refresh() },
+                        onResize = { deltaWidth, deltaHeight ->
+                            history.update { it.resizeRectangle(element.id, deltaWidth, deltaHeight) }
+                            refresh()
+                        },
+                        onRotate = { deltaDegrees ->
+                            history.update { it.rotateRectangle(element.id, deltaDegrees) }
+                            refresh()
+                        }
                     )
                 }
             }
@@ -212,7 +222,9 @@ private fun CanvasElementView(
     onSelect: () -> Unit,
     onDragStart: () -> Unit,
     onMove: (androidx.compose.ui.geometry.Offset) -> Unit,
-    onDragEnd: () -> Unit
+    onDragEnd: () -> Unit,
+    onResize: (Float, Float) -> Unit,
+    onRotate: (Float) -> Unit
 ) {
     val width = when (element) {
         is StickyNoteElement -> 190.dp
@@ -229,6 +241,7 @@ private fun CanvasElementView(
         is TextBlockElement -> Color.White
         is RectangleElement -> Color(element.argb)
     }
+    val density = LocalDensity.current.density
     val focusRequester = remember(element.id) { FocusRequester() }
     LaunchedEffect(editing) {
         if (editing) {
@@ -239,6 +252,7 @@ private fun CanvasElementView(
     Box(
         Modifier.offset { IntOffset(element.x.roundToInt(), element.y.roundToInt()) }
             .size(width, height)
+            .graphicsLayer { if (element is RectangleElement) rotationZ = element.rotationDegrees }
             .background(fill, RoundedCornerShape(8.dp))
             .border(if (selected) 2.dp else 1.dp,
                 if (selected) Color(0xFF3478F6) else Color(0x18000000), RoundedCornerShape(8.dp))
@@ -277,7 +291,37 @@ private fun CanvasElementView(
                 Text(element.text, color = Color(0xFF24262B), fontSize = 20.sp,
                     fontWeight = FontWeight.SemiBold)
             }
-            is RectangleElement -> Unit
+            is RectangleElement -> if (selected) {
+                Box(
+                    Modifier.align(Alignment.BottomEnd).offset(x = 10.dp, y = 10.dp)
+                        .size(24.dp).background(Color(0xFF3478F6), CircleShape)
+                        .pointerInput(element.id) {
+                            detectDragGestures(
+                                onDragStart = { onDragStart() },
+                                onDragEnd = onDragEnd,
+                                onDragCancel = onDragEnd
+                            ) { change, amount ->
+                                change.consume()
+                                onResize(amount.x / density, amount.y / density)
+                            }
+                        }
+                )
+                Box(
+                    Modifier.align(Alignment.TopCenter).offset(y = (-30).dp)
+                        .size(22.dp).background(Color.White, CircleShape)
+                        .border(2.dp, Color(0xFF3478F6), CircleShape)
+                        .pointerInput(element.id) {
+                            detectDragGestures(
+                                onDragStart = { onDragStart() },
+                                onDragEnd = onDragEnd,
+                                onDragCancel = onDragEnd
+                            ) { change, amount ->
+                                change.consume()
+                                onRotate(amount.x * 0.7f)
+                            }
+                        }
+                )
+            }
         }
     }
 }

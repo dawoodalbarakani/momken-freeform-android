@@ -32,7 +32,8 @@ data class RectangleElement(
     override val y: Float,
     val width: Float = 180f,
     val height: Float = 110f,
-    val argb: Long = 0xFFBFD8FF
+    val argb: Long = 0xFFBFD8FF,
+    val rotationDegrees: Float = 0f
 ) : CanvasElement {
     override fun movedBy(dx: Float, dy: Float) = copy(x = x + dx, y = y + dy)
 }
@@ -41,6 +42,25 @@ data class BoardSnapshot(val elements: List<CanvasElement>) {
     fun moveElement(id: String, dx: Float, dy: Float) = copy(
         elements = elements.map { element ->
             if (element.id == id) element.movedBy(dx, dy) else element
+        }
+    )
+
+    fun resizeRectangle(id: String, deltaWidth: Float, deltaHeight: Float) = copy(
+        elements = elements.map { element ->
+            if (element is RectangleElement && element.id == id) {
+                element.copy(
+                    width = (element.width + deltaWidth).coerceAtLeast(48f),
+                    height = (element.height + deltaHeight).coerceAtLeast(48f)
+                )
+            } else element
+        }
+    )
+
+    fun rotateRectangle(id: String, deltaDegrees: Float) = copy(
+        elements = elements.map { element ->
+            if (element is RectangleElement && element.id == id) {
+                element.copy(rotationDegrees = (element.rotationDegrees + deltaDegrees) % 360f)
+            } else element
         }
     )
 

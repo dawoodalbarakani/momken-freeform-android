@@ -17,7 +17,7 @@
 - [ ] Rich text editing
 - [ ] Shapes, connectors, and z-order controls
 - [ ] Ink drawing and eraser
-- [ ] Resize and rotate handles
+- [x] Rectangle resize and rotate handles
 - [ ] Multi-select and alignment
 
 ## Documents and media

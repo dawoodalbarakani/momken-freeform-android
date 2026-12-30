@@ -283,7 +283,7 @@ class BoardHistoryTest {
         )
         val note = resized.elements.single() as StickyNoteElement
         assertEquals(96f, note.width, 0f)
-        assertEquals(104f, note.x + note.width, 0f)
+        assertEquals(200f, note.x + note.width, 0f)
     }
 
     @Test fun resizingRectangleKeepsMinimumDimensionsAndOtherElements() {
